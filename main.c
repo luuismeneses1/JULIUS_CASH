@@ -1,8 +1,9 @@
 #include <stdio.h>
-#include "funções.c"
-void casos(int opc, Conta v_contas[], int *qnt_contas){
+#include "funcoes.c"
+
+void casos(int opc, Conta v_contas[], int *qnt_contas,int *capacidade){
 switch (opc){
-    case 1: Cadastrar_conta(v_contas,qnt_contas);break;
+    case 1: Cadastrar_conta(v_contas,qnt_contas,capacidade);break;
     // case 2: Fazer Lancamento();break;
     case 3: Listar_contas(v_contas,*qnt_contas);break;
     // case 4: Consultar_saldo();break;
@@ -12,8 +13,13 @@ switch (opc){
 }}
 
 int main(){
-    Conta v_contas [100];
+    int capacidade = 20;
     int qnt_contas = 0;
+    Conta *v_contas = (Conta*) malloc(capacidade * sizeof(Conta));
+    if(v_contas == NULL){
+        printf("erro de memoria");
+        return 1;
+    }
     int caso_escolhido = 0;
     while(caso_escolhido!=6){
     printf("============================================================================================\n");
@@ -29,7 +35,8 @@ int main(){
     printf("Opcao 6 : Sair do programa\n");
     printf("----------------------------------------------------------------------------------------------\n");
     scanf("%d",&caso_escolhido);
-    casos(caso_escolhido, v_contas, &qnt_contas);
+    casos(caso_escolhido, v_contas, &qnt_contas,&capacidade);
     }
+    free(v_contas);
     return 0;
 }
