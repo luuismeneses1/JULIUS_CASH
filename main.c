@@ -1,11 +1,11 @@
 #include <stdio.h>
 #include "funcoes.c"
 
-void casos(int opc, Conta v_contas[], int *qnt_contas,int *capacidade){
+void casos(int opc, Conta **v_contas, int *qnt_contas,int *capacidade){
 switch (opc){
     case 1: Cadastrar_conta(v_contas,qnt_contas,capacidade);break;
     // case 2: Fazer Lancamento();break;
-    case 3: Listar_contas(v_contas,*qnt_contas);break;
+    case 3: Listar_contas(*v_contas,*qnt_contas);break;
     // case 4: Consultar_saldo();break;
     // case 5: Listar_lancamentos();break;
     case 6: printf("Saindo do programa...");break;
@@ -35,7 +35,7 @@ int main(){
     printf("Opcao 6 : Sair do programa\n");
     printf("----------------------------------------------------------------------------------------------\n");
     scanf("%d",&caso_escolhido);
-    casos(caso_escolhido, v_contas, &qnt_contas,&capacidade);
+    casos(caso_escolhido, &v_contas, &qnt_contas,&capacidade);
     }
     free(v_contas);
     return 0;

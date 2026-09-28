@@ -42,6 +42,14 @@ int verificar_tipo(char* tipo){
     }}
     return 1;
 }
+int verificar(char* codigo){
+    for(int i = 0;codigo[i]!= '\0';i++){
+        if(codigo[i]>64){
+            return 1;
+        }
+    }
+        return 0;
+}
 int ordenar(const void *a, const void *b) {
     const Conta *contaA = a;
     const Conta *contaB = b;
@@ -52,7 +60,7 @@ int ordenar(const void *a, const void *b) {
 
 /*Funções Principais*/
 
-void Cadastrar_conta(Conta v_contas[],int *num_de_contas,int *capacidade){
+void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     char codigo[20];
     char nome[50];
     char tipo[20];
@@ -65,24 +73,29 @@ void Cadastrar_conta(Conta v_contas[],int *num_de_contas,int *capacidade){
             printf("erro de memoria");
             return;
         }
-        v_contas = Novo_vcontas;
+        *v_contas = Novo_vcontas;
     }
     printf("----------- Cadastrando nova conta -----------\n");
     printf("Digite o codigo da conta\n");
     printf("Ex: '1.1.1'\n");
     scanf("%19s", codigo);
-    int erro_igual = Conta_igual(codigo,v_contas,n );
-    int erro_pai = Conta_pai(codigo,v_contas,n);
-    while (erro_igual != 0 || erro_pai != 0)
-    {
-        if(erro_igual == 1){
-        printf("Esse codigo ja foi cadastrado,tente outro:\n");
-    }  else if(erro_pai == 1){
-        printf("O codigo pai nao existe tente outro codigo: \n");
+    int erro_igual = Conta_igual(codigo,*v_contas,n );
+    int erro_pai = Conta_pai(codigo,*v_contas,n);
+    int erro_letra = verificar(codigo);
+    while (erro_igual != 0 || erro_pai != 0 || erro_letra != 0)
+    {   
+        if(erro_letra == 1){
+            printf("Esse codigo e invalido siga o exemplo acima\n");
+    }
+        else if(erro_igual == 1){
+            printf("Esse codigo ja foi cadastrado,tente outro:\n");
+    }   else if(erro_pai == 1){
+            printf("O codigo pai nao existe tente outro codigo: \n");
     } 
         scanf("%19s",codigo);
-        erro_igual = Conta_igual(codigo,v_contas,n );
-        erro_pai = Conta_pai(codigo,v_contas,n);
+        erro_igual = Conta_igual(codigo,*v_contas,n );
+        erro_pai = Conta_pai(codigo,*v_contas,n);
+        erro_letra = verificar(codigo);
     }
     printf("Digite o nome da conta\n");
     printf("Ex: 'Nubank'\n");
@@ -106,10 +119,10 @@ void Cadastrar_conta(Conta v_contas[],int *num_de_contas,int *capacidade){
     printf(" \n");
     printf(" \n");
 
-    strcpy(v_contas[n].codigo,codigo);
-    strcpy(v_contas[n].nome,nome);
-    strcpy(v_contas[n].tipo,tipo);
-    v_contas[n].saldo = 0;
+    strcpy((*v_contas)[n].codigo,codigo);
+    strcpy((*v_contas)[n].nome,nome);
+    strcpy((*v_contas)[n].tipo,tipo);
+    (*v_contas)[n].saldo = 0;
     (*num_de_contas)++;
 }
 
