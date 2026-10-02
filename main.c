@@ -4,10 +4,16 @@
 void casos(int opc, Conta v_contas[], int *qnt_contas,int *capacidade){
 switch (opc){
     case 1: Cadastrar_conta(v_contas,qnt_contas,capacidade);break;
-    // case 2: Fazer Lancamento();break;
+    case 2: 
+    Lancamento lancamento; /*Cria um lançamento e inicializa as partidas */
+    lancamento.partidas = NULL; /*Começa vazio e vai aumentando*/
+    lancamento.quantidade_partidas = 0;
+    Fazer_lancamento(v_contas, *qnt_contas, &lancamento); /*Chama Fazer_lancamento*/
+    free(lancamento.partidas);/*Libera a Memoria usada pelas partidas*/
+    break;
     case 3: Listar_contas(v_contas,*qnt_contas);break;
     // case 4: Consultar_saldo();break;
-    // case 5: Listar_lancamentos();break;
+    // case 5: Listar_lancamentos(); break;
     case 6: printf("Saindo do programa...");break;
     default : printf("Opcao invalida\n");
 }}
@@ -28,14 +34,14 @@ int main(){
 
     printf("------- Escolha uma das opcoes abaixo: ---------- \n");
     printf("Opcao 1 : Cadastrar uma nova conta\n");
-    printf("Opcao 2 : \n");
+    printf("Opcao 2 : Fazer lancamento\n");
     printf("Opcao 3 : Listar Contas \n");
     printf("Opcao 4 : \n");
     printf("Opcao 5 : \n");
     printf("Opcao 6 : Sair do programa\n");
     printf("----------------------------------------------------------------------------------------------\n");
     scanf("%d",&caso_escolhido);
-    casos(caso_escolhido, v_contas, &qnt_contas,&capacidade);
+    casos(caso_escolhido, v_contas, &qnt_contas, &capacidade);
     }
     free(v_contas);
     return 0;
