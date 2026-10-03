@@ -6,7 +6,7 @@
 /*Structs para criar contas*/
 
 typedef struct {
-    int saldo;
+    double saldo;
     char nome[50];
     char codigo[20];
     char tipo[20];
@@ -281,9 +281,38 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento){
         int posicao = Encontrar_Conta( lancamento->partidas[i].codigo_conta,  v_contas,  qnt_contas ); /*Encontra a conta e passa a posiçao, como? lancamento que aponta para lancamento, dentro dele partidas e dentro de partidas ele acha o codigo_conta.  */
         if (posicao != -1){ 
             atualizar_saldo( &v_contas[posicao], lancamento->partidas[i].tipo, lancamento->partidas[i].valor);/*Aqui atualiza o saldo, dependendo do tipo da conta */
-            printf("Conta: %s | Saldo: %d\n", v_contas[posicao].nome, v_contas[posicao].saldo);/*Print temporario só para eu confirma,  fala tudo e como é dentro de um for fala tudo de cada conta */
+            printf("Conta: %s | Saldo: %lf\n", v_contas[posicao].nome, v_contas[posicao].saldo);/*Print temporario só para eu confirma,  fala tudo e como é dentro de um for fala tudo de cada conta */
         }
     }
 
     printf("\nLancamento realizado com sucesso!\n");
+}
+// contas,quantidade de contas,o numero da conta que a gente vai verificar
+void Consultar_saldo(Conta* v_contas,int *num_de_contas){
+   
+    char num_da_conta[20];
+    printf("Digite o numero da conta\n");
+    scanf("%19s",num_da_conta);
+    // Encontrar_Conta ja é uma funcao auxiliar la emcima, e retorna o indice
+    int posicao = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
+
+    // enquanto a conta digitada nao existir
+    while( posicao == -1)
+    {
+        printf("Conta não existente\n");
+        printf("Digite o número da conta ou digite 0 para voltar para o menu principal\n");
+        scanf("%19s",num_da_conta);
+
+        // volta para o menu
+        if(strcmp(num_da_conta,"0") ==0){
+            return;
+        }
+        // verficacao
+        posicao = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
+
+    }
+    printf("------------------------------------------------------------------");
+    printf("Saldo Total : %lf\n",v_contas[posicao].saldo);
+    
+
 }
