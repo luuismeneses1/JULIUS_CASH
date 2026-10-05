@@ -3,8 +3,11 @@
 #include <stdlib.h>
 
 
+
+
 /*Structs para criar contas*/
 
+//----------------------------------------------------------------------------
 typedef struct {
     double saldo;
     char nome[50];
@@ -12,12 +15,14 @@ typedef struct {
     char tipo[20];
 } Conta;
 
+// --------------------------------------------------------------------------
 typedef struct{
     int valor; 
     char codigo_conta[20];
     char tipo[8];
 }Partida;
 
+// -----------------------------------------------------------------------------
 typedef struct {
     int quantidade_partidas;
     Partida *partidas; 
@@ -25,8 +30,42 @@ typedef struct {
     char data[11];
 
 } Lancamento;
+// ------------------------------------------------------------------------------
+
+
+
+
+
+
 
 /*Funções auxiliares*/
+
+
+// gerencia a memoria
+
+void *gerencia_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t tipo){
+    
+    void *enderecotemp;
+
+
+    if(*capacidade == *qnt){
+        //dobrar a capacidade
+        *capacidade*=2;
+        enderecotemp=realloc(endereco_antigo,*capacidade*tipo);
+        if(enderecotemp==NULL){
+        printf("Problemas no gerencimanento de memoria");
+        return endereco_antigo;
+        }
+        
+        return enderecotemp;
+
+    }
+
+    return endereco_antigo;
+
+}
+
+
 int Conta_igual(char codigo[],Conta v[],int n){
     for(int i = 0;i<n ; i++){
     if(strcmp(codigo,v[i].codigo) == 0 )
@@ -34,6 +73,8 @@ int Conta_igual(char codigo[],Conta v[],int n){
     } 
     return 0 ;
 }
+
+
 int Conta_pai(char codigo[],Conta v_conta[],int n){
     int Tam_cod = strlen(codigo);
     char copia_cod[20];
@@ -48,6 +89,9 @@ int Conta_pai(char codigo[],Conta v_conta[],int n){
         }
     return 1;
 }
+
+
+
 void atualizar_saldo(Conta *conta, char tipo_partida[], int valor){             /*A Função verifica o tipo e altera o saldo de acordo com ele, pq debito e credito aumentam e diminuem o saldo dependendo do tipo */
     if (strcmp(conta->tipo, "Ativo") == 0 || strcmp(conta->tipo, "Despesa") == 0){
         if (strcmp(tipo_partida, "Debito") == 0){
@@ -75,6 +119,10 @@ int Encontrar_Conta(char codigo[], Conta v_contas[], int qnt_contas){
     return -1;
 }
 
+
+
+
+
 int verificar_tipo(char* tipo){
     char* v[5] = {"Ativo","Passivo","Receita","Despesa","Patrimonio liquido"};
     for(int i = 0; i < 5 ; i++){
@@ -83,6 +131,11 @@ int verificar_tipo(char* tipo){
     }}
     return 1;
 }
+
+
+
+
+
 int verificar(char* codigo){
     for(int i = 0;codigo[i]!= '\0';i++){
         if(codigo[i]>64){
@@ -91,6 +144,9 @@ int verificar(char* codigo){
     }
         return 0;
 }
+
+
+
 int ordenar(const void *a, const void *b) {
     const Conta *contaA = a;
     const Conta *contaB = b;
@@ -100,7 +156,12 @@ int ordenar(const void *a, const void *b) {
 
 
 
+
+
 /*Funções Principais*/
+
+
+
 
 void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     char codigo[20];
@@ -108,16 +169,12 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     char nome[50];
     char tipo[20];
     int n = *num_de_contas;
+
+         // verificacao de memoria  
+
+    *v_contas = gerencia_memoria(capacidade,num_de_contas,*v_contas,sizeof(Conta));
     
-    if(*num_de_contas == *capacidade){
-        *capacidade *= 2;
-        Conta *Novo_vcontas = (Conta*) realloc(v_contas,(*capacidade) * sizeof(Conta));
-        if(Novo_vcontas == NULL){
-            printf("erro de memoria");
-            return;
-        }
-        *v_contas = Novo_vcontas;
-    }
+
     printf("----------- Cadastrando nova conta -----------\n");
     printf("Digite o codigo da conta\n");
     printf("Ex: '1.1.1'\n");
@@ -169,6 +226,9 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     (*num_de_contas)++;
 }
 
+
+
+
 void Listar_contas(Conta v_contas[],int num){
     qsort(v_contas,num,sizeof(Conta),ordenar);
     for(int i = 0;i<num;i++){
@@ -176,10 +236,18 @@ void Listar_contas(Conta v_contas[],int num){
     }
 }
 
-void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento){
+
+// adicionei novos paramentros pra sua funcao . ass; camilla, um pra controlar a quantidade de lancamentos e outro pra armazenar os lancamentos
+
+void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,int *qnt_lancamentos,int *lanc_capacidade,Lancamento **cofre_lancamentos){
     int total_debito = 0;
     int total_credito = 0;
     int continuar = 1;
+
+// verificacao de memoria para armazenar os lancamentos
+
+    *cofre_lancamentos=gerencia_memoria(lanc_capacidade,qnt_lancamentos,*cofre_lancamentos,sizeof(*lancamento));
+
 
     printf("----------- Novo Lancamento -----------\n");
     printf("Digite a Data (DD/MM/AAAA):\n");  /*Pegando A Data*/
@@ -286,33 +354,54 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento){
     }
 
     printf("\nLancamento realizado com sucesso!\n");
+    // o local onde vou guardar as lancamentos, o indice e o lancamento
+    // sempre lembrar de desempacotar
+    (*cofre_lancamentos)[*qnt_lancamentos]=*lancamento;
+    // pra atualizar o contador da main
+    (*qnt_lancamentos)++;
+
 }
+
+
+
 // contas,quantidade de contas,o numero da conta que a gente vai verificar
 void Consultar_saldo(Conta* v_contas,int *num_de_contas){
-   
+
+    char parar[1]="0";
     char num_da_conta[20];
+    const int nao_existe= -1 ;
+
+
     printf("Digite o numero da conta\n");
     scanf("%19s",num_da_conta);
-    // Encontrar_Conta ja é uma funcao auxiliar la emcima, e retorna o indice
-    int posicao = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
+
+    // Encontrar_Conta ja é uma funcao auxiliar la encima, e retorna o indice
+    int indcont = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
 
     // enquanto a conta digitada nao existir
-    while( posicao == -1)
+    while( indcont == nao_existe)
     {
         printf("Conta não existente\n");
         printf("Digite o número da conta ou digite 0 para voltar para o menu principal\n");
         scanf("%19s",num_da_conta);
 
         // volta para o menu
-        if(strcmp(num_da_conta,"0") ==0){
+        if(strcmp(num_da_conta,parar) ==0){
             return;
         }
         // verficacao
-        posicao = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
+        indcont = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
 
     }
     printf("------------------------------------------------------------------");
-    printf("Saldo Total : %lf\n",v_contas[posicao].saldo);
-    
+    printf("Saldo Total : %lf\n",v_contas[indcont].saldo);
 
 }
+// so falto fazer o for, depois eu faço pq to atrasada
+
+/*
+
+void Listar_lancamentos(int *qnt_lancamentos, Lancamento **cofre_lancamentos){
+
+}
+*/
