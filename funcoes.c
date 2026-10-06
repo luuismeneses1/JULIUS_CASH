@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-
+#include <math.h>
 
 
 
@@ -9,7 +9,8 @@
 
 //----------------------------------------------------------------------------
 typedef struct {
-    double saldo;
+    int saldo_inteiro;
+    long long saldo_centavos;
     char nome[50];
     char codigo[20];
     char tipo[20];
@@ -52,11 +53,11 @@ void *gerencia_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t ti
         //dobrar a capacidade
         *capacidade*=2;
         enderecotemp=realloc(endereco_antigo,*capacidade*tipo);
+
         if(enderecotemp==NULL){
         printf("Problemas no gerencimanento de memoria");
         return endereco_antigo;
         }
-        
         return enderecotemp;
 
     }
@@ -65,8 +66,7 @@ void *gerencia_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t ti
 
 }
 
-
-int Conta_igual(char codigo[],Conta v[],int n){
+int Conta_igual(char codigo[],const Conta v[],int n){
     for(int i = 0;i<n ; i++){
     if(strcmp(codigo,v[i].codigo) == 0 )
         return 1 ;
@@ -75,7 +75,7 @@ int Conta_igual(char codigo[],Conta v[],int n){
 }
 
 
-int Conta_pai(char codigo[],Conta v_conta[],int n){
+int Conta_pai(char codigo[],const Conta v_conta[],int n){
     int Tam_cod = strlen(codigo);
     char copia_cod[20];
     if(Tam_cod< 3){
@@ -90,26 +90,18 @@ int Conta_pai(char codigo[],Conta v_conta[],int n){
     return 1;
 }
 
+void atualizar_saldo(Conta *conta, double valor){   
+    /* a função separa o valor recebido em parte real e parte centavos e atualizada sua respectiva parte e so precisa juntar na hora de printar*/
+    long long reais = (long long)valor;
+    long long centavos = (long long)((valor - reais) * 100 + 0.5);
 
+        conta->saldo_inteiro += reais;
+        conta->saldo_centavos += centavos;
 
-void atualizar_saldo(Conta *conta, char tipo_partida[], int valor){             /*A Função verifica o tipo e altera o saldo de acordo com ele, pq debito e credito aumentam e diminuem o saldo dependendo do tipo */
-    if (strcmp(conta->tipo, "Ativo") == 0 || strcmp(conta->tipo, "Despesa") == 0){
-        if (strcmp(tipo_partida, "Debito") == 0){
-            conta->saldo += valor;
-        }
-        else{
-            conta->saldo -= valor;
-        }
-    }
-    else{
-        if (strcmp(tipo_partida, "Credito") == 0){
-            conta->saldo += valor;
-        }
-        else{
-            conta->saldo -= valor;
-        }
-    }
+    conta->saldo_inteiro += conta->saldo_centavos / 100;
+    conta->saldo_centavos %= 100;
 }
+
 int Encontrar_Conta(char codigo[], Conta v_contas[], int qnt_contas){
     for (int i = 0; i < qnt_contas; i++){
         if(strcmp(codigo, v_contas[i].codigo) == 0){
@@ -118,9 +110,6 @@ int Encontrar_Conta(char codigo[], Conta v_contas[], int qnt_contas){
     }
     return -1;
 }
-
-
-
 
 
 int verificar_tipo(char* tipo){
@@ -133,9 +122,6 @@ int verificar_tipo(char* tipo){
 }
 
 
-
-
-
 int verificar(char* codigo){
     for(int i = 0;codigo[i]!= '\0';i++){
         if(codigo[i]>64){
@@ -145,8 +131,6 @@ int verificar(char* codigo){
         return 0;
 }
 
-
-
 int ordenar(const void *a, const void *b) {
     const Conta *contaA = a;
     const Conta *contaB = b;
@@ -154,21 +138,37 @@ int ordenar(const void *a, const void *b) {
     return strcmp(contaA->codigo, contaB->codigo);
 }
 
+void corrigir_saldo (Conta *v_contas,int num_contas,int posicao,char *cod_conta,long long *saldo_real,long long *saldo_centavos){
+    /*Função que vai corrigir o saldo das contas pais e caso seja uma conta filho nao faz nada*/
 
-
+    int tamanho_pai = strlen(cod_conta);
+    /*variaveis "locais" vão ser iguais ao saldo da conta para eu alterar apenas essas variaveis e não o saldo original*/
+    *saldo_real = v_contas[posicao].saldo_inteiro;
+    *saldo_centavos = v_contas[posicao].saldo_centavos;
+    for(int i = 0;i < num_contas;i++){
+        if(i == posicao){
+            continue;
+        }
+    if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0){
+            *saldo_real += v_contas[i].saldo_inteiro;
+            *saldo_centavos += v_contas[i].saldo_centavos;
+        }
+    }
+    *saldo_real += *saldo_centavos / 100;
+    *saldo_centavos = *saldo_centavos % 100;
+    /*caso tenha estouro d centavos*/
+}
 
 
 /*Funções Principais*/
 
 
-
-
 void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     char codigo[20];
-    char Data[11];
     char nome[50];
     char tipo[20];
     int n = *num_de_contas;
+    double saldo = 0.0;
 
          // verificacao de memoria  
 
@@ -213,6 +213,8 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
         tipo[strcspn(tipo,"\n")] = '\0';
         erro_tipo = verificar_tipo(tipo);
     }
+    printf("Informe o saldo inicial da conta:\n");
+    scanf("%lf",&saldo);
     printf("------------- Conta Cadastrada com sucesso ---------\n");
     printf(" \n");
     printf(" \n");
@@ -222,7 +224,8 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     strcpy((*v_contas)[n].codigo,codigo);
     strcpy((*v_contas)[n].nome,nome);
     strcpy((*v_contas)[n].tipo,tipo);
-    (*v_contas)[n].saldo = 0;
+    (*v_contas)[n].saldo_inteiro = (long long)saldo;
+    (*v_contas)[n].saldo_centavos =  (long long)((saldo - (*v_contas)[n].saldo_inteiro) * 100 + 0.5);
     (*num_de_contas)++;
 }
 
@@ -348,8 +351,9 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
     for (int i = 0; i < lancamento->quantidade_partidas; i++){  /*Atualiza o Saldo, como? Faz um for onde percorre todas as partidas do lançamento. */
         int posicao = Encontrar_Conta( lancamento->partidas[i].codigo_conta,  v_contas,  qnt_contas ); /*Encontra a conta e passa a posiçao, como? lancamento que aponta para lancamento, dentro dele partidas e dentro de partidas ele acha o codigo_conta.  */
         if (posicao != -1){ 
-            atualizar_saldo( &v_contas[posicao], lancamento->partidas[i].tipo, lancamento->partidas[i].valor);/*Aqui atualiza o saldo, dependendo do tipo da conta */
-            printf("Conta: %s | Saldo: %lf\n", v_contas[posicao].nome, v_contas[posicao].saldo);/*Print temporario só para eu confirma,  fala tudo e como é dentro de um for fala tudo de cada conta */
+            atualizar_saldo( &v_contas[posicao], lancamento->partidas[i].valor);/*Aqui atualiza o saldo, dependendo do tipo da conta */
+
+           /*/ printf("Conta: %s | Saldo: %lf\n", v_contas[posicao].nome, v_contas[posicao].saldo);Print temporario só para eu confirma,  fala tudo e como é dentro de um for fala tudo de cada conta */
         }
     }
 
@@ -365,36 +369,40 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
 
 
 // contas,quantidade de contas,o numero da conta que a gente vai verificar
-void Consultar_saldo(Conta* v_contas,int *num_de_contas){
+void Consultar_saldo(Conta* v_contas,const int num_de_contas){
 
-    char parar[1]="0";
-    char num_da_conta[20];
+    char parar[2]="0";
+    char cod_conta[20];
     const int nao_existe= -1 ;
 
 
     printf("Digite o numero da conta\n");
-    scanf("%19s",num_da_conta);
+    scanf("%19s",cod_conta);
 
     // Encontrar_Conta ja é uma funcao auxiliar la encima, e retorna o indice
-    int indcont = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
+    int indcont = Encontrar_Conta(cod_conta,v_contas,num_de_contas);
 
     // enquanto a conta digitada nao existir
     while( indcont == nao_existe)
     {
         printf("Conta não existente\n");
         printf("Digite o número da conta ou digite 0 para voltar para o menu principal\n");
-        scanf("%19s",num_da_conta);
+        scanf("%19s",cod_conta);
 
         // volta para o menu
-        if(strcmp(num_da_conta,parar) ==0){
+        if(strcmp(cod_conta,parar) ==0){
             return;
         }
         // verficacao
-        indcont = Encontrar_Conta(num_da_conta,v_contas,*num_de_contas);
+        indcont = Encontrar_Conta(cod_conta,v_contas,num_de_contas);
 
     }
+    /*variaveis locais que vão receber o valor da conta pra não precisar alterar o saldo original da conta*/
+    long long total_inteiro = 0;
+    long long total_centavos = 0;
+    corrigir_saldo(v_contas,num_de_contas,indcont,cod_conta,&total_inteiro,&total_centavos);
     printf("------------------------------------------------------------------");
-    printf("Saldo Total : %lf\n",v_contas[indcont].saldo);
+    printf("Saldo Total : %lld,%02lld\n",total_inteiro,total_centavos);
 
 }
 // so falto fazer o for, depois eu faço pq to atrasada
