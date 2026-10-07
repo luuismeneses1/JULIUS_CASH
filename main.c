@@ -17,7 +17,7 @@ switch (opc){
     break;}
     case 3: Listar_contas(*v_contas,*qnt_contas);break;
     case 4: Consultar_saldo(*v_contas,*qnt_contas);break;
-    // case 5: Listar_lancamentos(); break;
+    case 5: Listar_lancamentos(qnt_lancamentos,cofre_lancamentos); break;
     case 6: printf("Saindo do programa...");break;
     default : printf("Opcao invalida\n");
 }}
@@ -66,6 +66,12 @@ int main(){
     scanf("%d",&caso_escolhido);
     casos(caso_escolhido, &v_contas, &qnt_contas, &capacidade, &qnt_lancamentos, &lanc_capacidade, &cofre_lancamentos);
     }
+    // Cada lancamento guardado tem seu proprio array de partidas, entao libero
+   // um por um antes de liberar o cofre, de dentro para fora
+
+   for(int k = 0; k < qnt_lancamentos; k++){
+    free(cofre_lancamentos[k].partidas);}
+
     free(v_contas);
     free(cofre_lancamentos);
     return 0;

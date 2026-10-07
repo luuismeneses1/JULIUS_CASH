@@ -35,10 +35,6 @@ typedef struct {
 
 
 
-
-
-
-
 /*Funções auxiliares*/
 
 
@@ -76,11 +72,15 @@ int Conta_igual(char codigo[],const Conta v[],int n){
 
 
 int Conta_pai(char codigo[],const Conta v_conta[],int n){
+    // vai ler quantos caracteres tem
     int Tam_cod = strlen(codigo);
+
     char copia_cod[20];
+    // se o tamanho for menor que 3 nao tem ja que precisa ser 1.1
     if(Tam_cod< 3){
         return 0;
     }
+
     strcpy(copia_cod,codigo);
         int ultimo_ponto = Tam_cod - 2;
         copia_cod[ultimo_ponto] = '\0';
@@ -149,7 +149,8 @@ void corrigir_saldo (Conta *v_contas,int num_contas,int posicao,char *cod_conta,
         if(i == posicao){
             continue;
         }
-    if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0){
+    char conta_dependete = v_contas[i].codigo[tamanho_pai];
+    if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0 &&  conta_dependete =='.'){
             *saldo_real += v_contas[i].saldo_inteiro;
             *saldo_centavos += v_contas[i].saldo_centavos;
         }
@@ -206,7 +207,7 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     while ((c = getchar()) != '\n' && c != EOF); /*Limpa buffer porque o fgets tava dando invalido logo de primeira*/
     fgets(tipo,20,stdin);
     tipo[strcspn(tipo,"\n")] = '\0';
-    int erro_tipo = verificar_tipo(tipo);
+    int erro_tipo = verificar_tipo(tipo); 
     while(erro_tipo != 0){
         printf("Tipo Invalido tente novamente com uma das opcoes acima:\n");
         fgets(tipo,20,stdin);
@@ -361,6 +362,8 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
     // o local onde vou guardar as lancamentos, o indice e o lancamento
     // sempre lembrar de desempacotar
     (*cofre_lancamentos)[*qnt_lancamentos]=*lancamento;
+    // O cofre agora e dono das partidas Zero o ponteiro daqui pro free do main
+    lancamento->partidas = NULL;  
     // pra atualizar o contador da main
     (*qnt_lancamentos)++;
 
@@ -407,9 +410,27 @@ void Consultar_saldo(Conta* v_contas,const int num_de_contas){
 }
 // so falto fazer o for, depois eu faço pq to atrasada
 
-/*
-
 void Listar_lancamentos(int *qnt_lancamentos, Lancamento **cofre_lancamentos){
 
+    if(*qnt_lancamentos == 0){
+        printf("Nenhum lancamento registrado.\n");
+        return;
+    }
+
+    printf("-------------- LISTANDO LANCAMENTOS -----------\n");
+
+    for(int i = 0; i < *qnt_lancamentos; i++){
+        // é so um apelido pra eu nao reescreever a bomba de baixo
+        Lancamento *l = &(*cofre_lancamentos)[i];
+
+        printf("------ Lancamento %d ------\n", i + 1);
+
+        printf("Data: %s\n", l->data);
+        printf("Descricao: %s\n", l->descricao);
+
+        // o for das partidas
+        for(int j = 0; j < l->quantidade_partidas; j++){
+            printf("  %s | %s | %d\n", l->partidas[j].codigo_conta, l->partidas[j].tipo, l->partidas[j].valor);
+        }
+    }
 }
-*/
