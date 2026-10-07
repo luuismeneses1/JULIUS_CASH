@@ -11,7 +11,13 @@ typedef struct {
 
 int conta_igual(char codigo[],const Conta v[],int n);
 
-void conta_atualizar_saldo(Conta *conta, double valor);
+int conta_atualizar_saldo(Conta *conta, long long valor_centavos, int origem, char tipo_lancamento[8]);
+
+int conta_tem_filhos(char codigo[], const Conta v_contas[], int qnt_contas);
+
+long long conta_ler_valor_centavos(void);
+
+void conta_imprimir_dinheiro(long long valor_centavos);
 
 int conta_encontrar(char codigo[], const Conta v_contas[], int qnt_contas);
 
