@@ -8,16 +8,18 @@
 void casos(int opc, Conta **v_contas, int *qnt_contas, int *capacidade, int *qnt_lancamentos, int *lanc_capacidade, Lancamento **cofre_lancamentos){
 switch (opc){
     case 1: Cadastrar_conta(v_contas,qnt_contas,capacidade);break;
-    case 2: {
-    Lancamento lancamento; /*Cria um lançamento e inicializa as partidas */
-    lancamento.partidas = NULL; /*Começa vazio e vai aumentando*/
-    lancamento.quantidade_partidas = 0;
-     Fazer_lancamento(*v_contas, *qnt_contas, &lancamento, qnt_lancamentos, lanc_capacidade, cofre_lancamentos); /*Chama Fazer_lancamento*/
-    free(lancamento.partidas);/*Libera a Memoria usada pelas partidas*/
-    break;}
+    case 2: { if (*qnt_contas < 2) {
+                printf("Cadastre pelo menos duas contas primeiro.\n");
+                break;
+            }
+            Lancamento lancamento = {0};
+            Fazer_lancamento(*v_contas, *qnt_contas, &lancamento,
+                             qnt_lancamentos, lanc_capacidade, cofre_lancamentos);
+            break;
+        }
     case 3: Listar_contas(*v_contas,*qnt_contas);break;
     case 4: Consultar_saldo(*v_contas,*qnt_contas);break;
-    case 5: Listar_lancamentos(qnt_lancamentos,cofre_lancamentos); break;
+    case 5: Listar_lancamentos(qnt_lancamentos, cofre_lancamentos); break;
     case 6: printf("Saindo do programa...");break;
     default : printf("Opcao invalida\n");
 }}

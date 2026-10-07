@@ -18,7 +18,7 @@ typedef struct {
 
 // --------------------------------------------------------------------------
 typedef struct{
-    int valor; 
+    long long valor_centavos; 
     char codigo_conta[20];
     char tipo[8];
 }Partida;
@@ -89,17 +89,149 @@ int Conta_pai(char codigo[],const Conta v_conta[],int n){
         }
     return 1;
 }
+int Conta_tem_filhos(char codigo[], const Conta v_contas[], int qnt_contas){
+    int tamanho = strlen(codigo);
+    for (int i = 0; i < qnt_contas; i++){
+        if (strlen(v_contas[i].codigo) > (size_t)tamanho && 
+        strncmp(codigo, v_contas[i].codigo, tamanho) == 0 && 
+        v_contas[i].codigo[tamanho] == '.'){
+            return 1;
+        }
+    }
+    return 0;
+}
 
-void atualizar_saldo(Conta *conta, double valor){   
-    /* a função separa o valor recebido em parte real e parte centavos e atualizada sua respectiva parte e so precisa juntar na hora de printar*/
-    long long reais = (long long)valor;
-    long long centavos = (long long)((valor - reais) * 100 + 0.5);
+int converter_valor_centavos(const char *texto, long long *resultado)
+{
+    long long reais = 0;
+    int centavos = 0;
+    int casas = 0;
+    int arredondar = 0;
+    int digitos = 0;
+    int i = 0;
 
-        conta->saldo_inteiro += reais;
-        conta->saldo_centavos += centavos;
 
-    conta->saldo_inteiro += conta->saldo_centavos / 100;
-    conta->saldo_centavos %= 100;
+    if (texto == NULL || resultado == NULL) {
+        return 0;
+    }
+
+    while (texto[i] == ' ') {
+        i++;
+    }
+
+    while (texto[i] >= '0' && texto[i] <= '9') {
+        reais = reais * 10 + (texto[i] - '0');
+        digitos++;
+        i++;
+    }
+
+    if (texto[i] == '.' || texto[i] == ','  ) {
+        i++;
+
+        while (texto[i] >= '0' && texto[i] <= '9') {
+            if (casas == 0) {
+                centavos = (texto[i] - '0') * 10;
+            } else if (casas == 1) {
+                centavos += texto[i] - '0';
+            } else if (casas == 2) {
+                arredondar = texto[i] - '0';
+            }
+
+            casas++;
+            digitos++;
+            i++;
+        }
+    }
+
+    if (digitos == 0 || texto[i] != '\0') {
+        return 0;
+    }
+
+    *resultado = reais * 100 + centavos;
+
+    if (arredondar >= 5) {
+        (*resultado)++;
+    }
+
+    return 1;
+}
+long long ler_valor_centavos(void)
+{
+    char texto[100];
+    long long centavos;
+
+    while (1){
+        printf("Digite o valor (use ponto nos centavos): ");
+        
+        if (scanf("%99s", texto) != 1)
+            return 0;
+
+        if (converter_valor_centavos(texto, &centavos) && centavos > 0){
+            return centavos;
+        }
+
+        printf("Valor invalido. Digite um valor positivo.\n");
+    }
+}
+int atualizar_saldo(Conta *conta, long long valor_centavos, int origem, char tipo_lancamento[8])
+{
+    int aumentar;
+
+    if (conta == NULL || tipo_lancamento == NULL ||
+        valor_centavos <= 0)
+    {
+        return 0;
+    }
+
+   if (origem == 1){
+        aumentar = 0;  
+    }
+    else{
+        aumentar = 1;  
+    }
+
+    if (strcmp(conta->tipo, "Ativo") == 0 ||
+        strcmp(conta->tipo, "Despesa") == 0)
+    {
+        strcpy(tipo_lancamento, aumentar ? "Debito" : "Credito");
+    }
+    else if (strcmp(conta->tipo, "Passivo") == 0 ||
+             strcmp(conta->tipo, "Receita") == 0 ||
+             strcmp(conta->tipo, "Patrimonio liquido") == 0)
+    {
+        strcpy(tipo_lancamento, aumentar ? "Credito" : "Debito");
+    }
+    else
+    {
+        return 0;
+    }
+
+    long long total = (long long)conta->saldo_inteiro * 100
+                      + conta->saldo_centavos;
+
+    if (aumentar)
+    {
+        total += valor_centavos;
+    }
+    else
+    {
+        total -= valor_centavos;
+    }
+
+    conta->saldo_inteiro = (int)(total / 100);
+    conta->saldo_centavos = total % 100;
+
+    return 1;
+}
+void imprimir_dinheiro(long long valor_centavos)
+{
+    if (valor_centavos < 0) {
+        printf("-");
+        valor_centavos = -valor_centavos;
+    }
+    printf("%lld,%02lld\n",
+           valor_centavos / 100,
+           valor_centavos % 100);
 }
 
 int Encontrar_Conta(char codigo[], Conta v_contas[], int qnt_contas){
@@ -244,129 +376,201 @@ void Listar_contas(Conta v_contas[],int num){
 // adicionei novos paramentros pra sua funcao . ass; camilla, um pra controlar a quantidade de lancamentos e outro pra armazenar os lancamentos
 
 void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,int *qnt_lancamentos,int *lanc_capacidade,Lancamento **cofre_lancamentos){
-    int total_debito = 0;
-    int total_credito = 0;
+    char conta_origem[20];
+    char conta_destino[20];
+    int pos_origem;
+    int pos_destino;
+    long long valor_centavos;
+    long long total_debito = 0;
+    long long total_credito = 0;
     int continuar = 1;
 
-// verificacao de memoria para armazenar os lancamentos
-
     *cofre_lancamentos=gerencia_memoria(lanc_capacidade,qnt_lancamentos,*cofre_lancamentos,sizeof(*lancamento));
-
-
+    
     printf("----------- Novo Lancamento -----------\n");
-    printf("Digite a Data (DD/MM/AAAA):\n");  /*Pegando A Data*/
+    printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data 
     scanf("%10s", lancamento->data);
 
-    printf("Digite a Descricao: "); /*Pegando a Descrição*/
-    scanf(" %99[^\n]", lancamento->descricao);
-
-    lancamento->partidas = NULL;  /*Inicializa o Vetor Partidas zerado*/
-    lancamento->quantidade_partidas = 0;
+    printf("Digite a Descricao: "); //Pegando a Descrição
+    scanf(" %99[^\n]", lancamento->descricao);    
 
     while(continuar){
         Partida nova_partida;
-
+        
         printf("\n----------- NOVA PARTIDA -----------\n");
-        printf("Digite o codigo da conta:");
-        scanf("%19s", nova_partida.codigo_conta);
         
-        while (Conta_igual(nova_partida.codigo_conta, v_contas, qnt_contas) == 0){  /*Procura a Conta*/
-           printf("Conta inexistente:");
-           printf("Digite Novamente o Codigo da Conta ou 0 Para sair:");
-           scanf("%19s", nova_partida.codigo_conta);
-           if (strcmp(nova_partida.codigo_conta, "0") == 0){    /*Cancela o lançamento */
-            printf("Lancamento cancelado.\n");
-            return;
-           }
+        printf("Digite o codigo da conta de origem ou 0 para cancelar:");
+        scanf("%19s", conta_origem);
+        if (strcmp(conta_origem, "0") == 0) {
+                    printf("Lancamento cancelado.\n");
+                    return;
         }
-        printf("Digite o tipo (Credito/Debito):"); /*Pega o Tipo */
-        scanf("%7s", nova_partida.tipo);
-        
-        while(strcmp(nova_partida.tipo, "Credito") != 0 && strcmp(nova_partida.tipo, "Debito") != 0){  /*Verifica o Tipo*/
-            printf("Tipo invalido!\n");
-            printf("Digite debito ou credito: ");
-            scanf("%7s", nova_partida.tipo);
+
+        pos_origem = Encontrar_Conta(conta_origem, v_contas, qnt_contas);
+
+        while (pos_origem == -1 ||
+                Conta_tem_filhos(conta_origem, v_contas, qnt_contas)) {
+
+                if (pos_origem == -1) {
+                    printf("Conta de origem inexistente.\n");
+                } else {
+                    printf("A conta de origem possui contas filhas.\n");
+                }
+
+                printf("Digite outro codigo de origem ou 0 para cancelar: ");
+                scanf("%19s", conta_origem);
+
+                if (strcmp(conta_origem, "0") == 0) {
+                    printf("Lancamento cancelado.\n");
+                    return;
+                }
+
+                pos_origem = Encontrar_Conta(conta_origem,v_contas,qnt_contas);
+            }
+        printf("Digite o codigo da conta de destino: ");
+        scanf("%19s", conta_destino);
+
+        pos_destino = Encontrar_Conta(
+            conta_destino,
+            v_contas,
+            qnt_contas
+        );
+
+        while (pos_destino == -1 ||
+            Conta_tem_filhos(conta_destino, v_contas, qnt_contas) ||
+            pos_destino == pos_origem) {
+
+            if (pos_destino == -1) {
+                printf("Conta de destino inexistente.\n");
+            } else if (pos_destino == pos_origem) {
+                printf("Origem e destino devem ser contas diferentes.\n");
+            } else {
+                printf("A conta de destino possui contas filhas.\n");
+            }
+
+            printf("Digite outro codigo de destino ou 0 para cancelar: ");
+            scanf("%19s", conta_destino);
+
+            if (strcmp(conta_destino, "0") == 0) {
+                printf("Lancamento cancelado.\n");
+                return;
+            }
+
+            pos_destino = Encontrar_Conta(
+                conta_destino,
+                v_contas,
+                qnt_contas
+            );
         }
-        printf("Digite Valor: ");
-        scanf("%d", &nova_partida.valor); /*Pega o Valor*/
+
+        printf("\nDigite o valor: ");
+        valor_centavos = ler_valor_centavos();
         
-        while(nova_partida.valor <= 0){   /*Verifica o Valor */
+        while(valor_centavos <= 0){   /*Verifica o Valor */
             printf("Valor invalido, o valor deve ser maior que zero\n");
             printf("Digite Novamente:");
-            scanf("%d", &nova_partida.valor);
+            valor_centavos = ler_valor_centavos();
         }
+        int indice = lancamento->quantidade_partidas;
+        Partida *novo = realloc( lancamento->partidas, (indice + 2) * sizeof(Partida) );
         
-        Partida *novo = realloc(lancamento->partidas,(lancamento->quantidade_partidas + 1) *sizeof(Partida));  /*Aumenta os Vetores de Partidas */
-        
-        if(novo == NULL){   /*Verifica */
-            printf("Erro de memoria\n");
-            free(lancamento->partidas);
-            lancamento->partidas = NULL;
-            return;
+        if (novo == NULL)
+        {
+            printf("Erro ao reservar memoria para as partidas.\n");
+            goto cancelar;
         }
 
         lancamento->partidas = novo;
-        lancamento->partidas[lancamento->quantidade_partidas] = nova_partida;
-        lancamento->quantidade_partidas++;
 
-        if(strcmp(nova_partida.tipo, "Debito") == 0){  /*Atualiza os Totais  */
-            total_debito += nova_partida.valor;
-        }
-        else
+        /* Preparar a partida da origem */
+        strcpy(lancamento->partidas[indice].codigo_conta, conta_origem);
+        lancamento->partidas[indice].valor_centavos = valor_centavos;
+
+        /* Preparar a partida do destino */
+        strcpy(lancamento->partidas[indice + 1].codigo_conta, conta_destino);
+        lancamento->partidas[indice + 1].valor_centavos = valor_centavos;
+
+        lancamento->quantidade_partidas += 2;
+
+    Conta origem_antiga = v_contas[pos_origem];
+    Conta destino_antiga = v_contas[pos_destino];
+
+    if (!atualizar_saldo(
+            &v_contas[pos_origem],
+            valor_centavos,
+            1,
+            lancamento->partidas[0].tipo))
+    {
+        printf("Erro ao atualizar a conta de origem.\n");
+        goto cancelar;
+    }
+
+    if (!atualizar_saldo(
+            &v_contas[pos_destino],
+            valor_centavos,
+            0,
+            lancamento->partidas[1].tipo))
+    {
+        v_contas[pos_origem] = origem_antiga;
+        v_contas[pos_destino] = destino_antiga;
+
+        printf("Erro ao atualizar a conta de destino.\n");
+        goto cancelar;
+    }
+
+    printf("\nDeseja adicionar outra partida?\n");  //Pergunta se quer outro lançamento(Precisa de 2 no minimo)
+    printf("1 - Sim\n");
+    printf("0 - Nao\n");
+    scanf("%d", &continuar);
+    }   
+   
+    printf("\n========== RESUMO DO LANCAMENTO ==========\n");
+
+    printf("Data: %s\n", lancamento->data);
+    printf("Descricao: %s\n", lancamento->descricao);
+
+    for (int i = 0; i < lancamento->quantidade_partidas; i++)
+    {
+        int posicao = Encontrar_Conta(
+            lancamento->partidas[i].codigo_conta,
+            v_contas,
+            qnt_contas
+        );
+
+        printf("\nConta: %s - %s\n",
+               lancamento->partidas[i].codigo_conta,
+               v_contas[posicao].nome);
+
+        printf("Tipo: %s\n",
+               lancamento->partidas[i].tipo);
+        if (strcmp(lancamento->partidas[i].tipo, "Debito") == 0)
         {
-            total_credito += nova_partida.valor;
+            total_debito += lancamento->partidas[i].valor_centavos;
         }
-        printf("\nTotal de Debitos: %d\n", total_debito); 
-        printf("Total de Credito: %d\n", total_credito);
-        printf("\nDeseja adicionar outra partida?\n");  /*Pergunta se quer outro lançamento(Precisa de 2 no minimo)*/
-        printf("1 - Sim\n");
-        printf("0 - Nao\n");
-        scanf("%d", &continuar);
-    }
-    
-    if(lancamento->quantidade_partidas < 2)  /*Verifica se teve duas partidas Pelo menos*/
-    {
-        printf("\nUm lancamento precisa ter pelo menos duas partidas.\n");
-        free(lancamento->partidas);
-        lancamento->partidas = NULL;
-        lancamento->quantidade_partidas = 0;
-
-        return;
+        else if (strcmp(lancamento->partidas[i].tipo, "Credito") == 0)
+        {
+            total_credito += lancamento->partidas[i].valor_centavos;
+        }   
+        printf("Valor: ");
+        imprimir_dinheiro(lancamento->partidas[i].valor_centavos);
+        printf("\n");
     }
 
-    if (total_debito != total_credito)  /*Verifica Se não é igual */
-    {
-        printf("\n========================================\n");
-        printf("LANCAMENTO INVALIDO!\n");
-        printf("Debitos:  %d\n", total_debito);
-        printf("Creditos: %d\n", total_credito);
-        printf("Os valores precisam ser iguais.\n");
-        printf("========================================\n");
-
-        free(lancamento->partidas);
-        lancamento->partidas = NULL;
-        lancamento->quantidade_partidas = 0;
-
-        return;
-    }
-    for (int i = 0; i < lancamento->quantidade_partidas; i++){  /*Atualiza o Saldo, como? Faz um for onde percorre todas as partidas do lançamento. */
-        int posicao = Encontrar_Conta( lancamento->partidas[i].codigo_conta,  v_contas,  qnt_contas ); /*Encontra a conta e passa a posiçao, como? lancamento que aponta para lancamento, dentro dele partidas e dentro de partidas ele acha o codigo_conta.  */
-        if (posicao != -1){ 
-            atualizar_saldo( &v_contas[posicao], lancamento->partidas[i].valor);/*Aqui atualiza o saldo, dependendo do tipo da conta */
-
-           /*/ printf("Conta: %s | Saldo: %lf\n", v_contas[posicao].nome, v_contas[posicao].saldo);Print temporario só para eu confirma,  fala tudo e como é dentro de um for fala tudo de cada conta */
-        }
-    }
-
+    printf("\n");
     printf("\nLancamento realizado com sucesso!\n");
-    // o local onde vou guardar as lancamentos, o indice e o lancamento
-    // sempre lembrar de desempacotar
-    (*cofre_lancamentos)[*qnt_lancamentos]=*lancamento;
-    // O cofre agora e dono das partidas Zero o ponteiro daqui pro free do main
-    lancamento->partidas = NULL;  
-    // pra atualizar o contador da main
+
+    // Guardar o lancamento 
+    (*cofre_lancamentos)[*qnt_lancamentos] = *lancamento;
     (*qnt_lancamentos)++;
 
+    return;
+
+    cancelar:
+        printf("\nLancamento cancelado.\n");
+
+        free(lancamento->partidas);
+        lancamento->partidas = NULL;
+        lancamento->quantidade_partidas = 0;    
 }
 
 
@@ -404,9 +608,8 @@ void Consultar_saldo(Conta* v_contas,const int num_de_contas){
     long long total_inteiro = 0;
     long long total_centavos = 0;
     corrigir_saldo(v_contas,num_de_contas,indcont,cod_conta,&total_inteiro,&total_centavos);
-    printf("------------------------------------------------------------------");
+    printf("------------------------------------------------------------------");   
     printf("Saldo Total : %lld,%02lld\n",total_inteiro,total_centavos);
-
 }
 // so falto fazer o for, depois eu faço pq to atrasada
 
@@ -430,7 +633,8 @@ void Listar_lancamentos(int *qnt_lancamentos, Lancamento **cofre_lancamentos){
 
         // o for das partidas
         for(int j = 0; j < l->quantidade_partidas; j++){
-            printf("  %s | %s | %d\n", l->partidas[j].codigo_conta, l->partidas[j].tipo, l->partidas[j].valor);
-        }
+            printf("  %s | %s | Valor: R$", l->partidas[j].codigo_conta, l->partidas[j].tipo);  
+            imprimir_dinheiro(l->partidas[j].valor_centavos);      
+        }  
     }
 }
