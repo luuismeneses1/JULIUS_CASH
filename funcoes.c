@@ -62,6 +62,7 @@ void *gerencia_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t ti
 
 }
 
+
 int Conta_igual(char codigo[],const Conta v[],int n){
     for(int i = 0;i<n ; i++){
     if(strcmp(codigo,v[i].codigo) == 0 )
@@ -175,33 +176,8 @@ long long ler_valor_centavos(void)
 }
 int atualizar_saldo(Conta *conta, long long valor_centavos, int origem, char tipo_lancamento[8])
 {
-    int aumentar;
-
     if (conta == NULL || tipo_lancamento == NULL ||
         valor_centavos <= 0)
-    {
-        return 0;
-    }
-
-   if (origem == 1){
-        aumentar = 0;  
-    }
-    else{
-        aumentar = 1;  
-    }
-
-    if (strcmp(conta->tipo, "Ativo") == 0 ||
-        strcmp(conta->tipo, "Despesa") == 0)
-    {
-        strcpy(tipo_lancamento, aumentar ? "Debito" : "Credito");
-    }
-    else if (strcmp(conta->tipo, "Passivo") == 0 ||
-             strcmp(conta->tipo, "Receita") == 0 ||
-             strcmp(conta->tipo, "Patrimonio liquido") == 0)
-    {
-        strcpy(tipo_lancamento, aumentar ? "Credito" : "Debito");
-    }
-    else
     {
         return 0;
     }
@@ -209,13 +185,15 @@ int atualizar_saldo(Conta *conta, long long valor_centavos, int origem, char tip
     long long total = (long long)conta->saldo_inteiro * 100
                       + conta->saldo_centavos;
 
-    if (aumentar)
+    if (origem == 1)
     {
-        total += valor_centavos;
+        total -= valor_centavos;
+        strcpy(tipo_lancamento, "Debito");
     }
     else
     {
-        total -= valor_centavos;
+        total += valor_centavos;
+        strcpy(tipo_lancamento, "Credito");
     }
 
     conta->saldo_inteiro = (int)(total / 100);
@@ -301,7 +279,8 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     char nome[50];
     char tipo[20];
     int n = *num_de_contas;
-    double saldo = 0.0;
+    char texto_saldo[100];
+    long long saldo_total = 0.0;
 
          // verificacao de memoria  
 
@@ -346,8 +325,27 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
         tipo[strcspn(tipo,"\n")] = '\0';
         erro_tipo = verificar_tipo(tipo);
     }
-    printf("Informe o saldo inicial da conta:\n");
-    scanf("%lf",&saldo);
+    printf("Informe o saldo inicial da conta (use ponto nos centavos, ex: 100.50):\n");
+    while (1) {
+        int negativo = 0;
+        const char *p;
+
+        if (scanf("%99s", texto_saldo) != 1) {   /* fim da entrada */
+            return;
+        }
+        p = texto_saldo;
+        if (p[0] == '-') {
+            negativo = 1;
+            p++;
+        }
+        if (converter_valor_centavos(p, &saldo_total)) {
+            if (negativo) {
+                saldo_total = -saldo_total;
+            }
+            break;
+        }
+        printf("Valor invalido. Digite o saldo novamente:\n");
+    }
     printf("------------- Conta Cadastrada com sucesso ---------\n");
     printf(" \n");
     printf(" \n");
@@ -357,8 +355,8 @@ void Cadastrar_conta(Conta **v_contas,int *num_de_contas,int *capacidade){
     strcpy((*v_contas)[n].codigo,codigo);
     strcpy((*v_contas)[n].nome,nome);
     strcpy((*v_contas)[n].tipo,tipo);
-    (*v_contas)[n].saldo_inteiro = (long long)saldo;
-    (*v_contas)[n].saldo_centavos =  (long long)((saldo - (*v_contas)[n].saldo_inteiro) * 100 + 0.5);
+    (*v_contas)[n].saldo_inteiro = (int)(saldo_total / 100);
+    (*v_contas)[n].saldo_centavos = saldo_total % 100;
     (*num_de_contas)++;
 }
 
@@ -386,7 +384,7 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
     int continuar = 1;
 
     *cofre_lancamentos=gerencia_memoria(lanc_capacidade,qnt_lancamentos,*cofre_lancamentos,sizeof(*lancamento));
-    
+
     printf("----------- Novo Lancamento -----------\n");
     printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data 
     scanf("%10s", lancamento->data);
@@ -395,15 +393,12 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
     scanf(" %99[^\n]", lancamento->descricao);    
 
     while(continuar){
-        Partida nova_partida;
-        
         printf("\n----------- NOVA PARTIDA -----------\n");
         
         printf("Digite o codigo da conta de origem ou 0 para cancelar:");
         scanf("%19s", conta_origem);
         if (strcmp(conta_origem, "0") == 0) {
-                    printf("Lancamento cancelado.\n");
-                    return;
+            goto cancelar;
         }
 
         pos_origem = Encontrar_Conta(conta_origem, v_contas, qnt_contas);
@@ -421,8 +416,7 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
                 scanf("%19s", conta_origem);
 
                 if (strcmp(conta_origem, "0") == 0) {
-                    printf("Lancamento cancelado.\n");
-                    return;
+                    goto cancelar;
                 }
 
                 pos_origem = Encontrar_Conta(conta_origem,v_contas,qnt_contas);
@@ -452,8 +446,7 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
             scanf("%19s", conta_destino);
 
             if (strcmp(conta_destino, "0") == 0) {
-                printf("Lancamento cancelado.\n");
-                return;
+                goto cancelar;
             }
 
             pos_destino = Encontrar_Conta(
@@ -463,7 +456,7 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
             );
         }
 
-        printf("\nDigite o valor: ");
+        printf("\n");
         valor_centavos = ler_valor_centavos();
         
         while(valor_centavos <= 0){   /*Verifica o Valor */
@@ -482,48 +475,56 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
 
         lancamento->partidas = novo;
 
-        /* Preparar a partida da origem */
+        /* Partida da origem: DEBITO = perde (de onde o valor sai) */
         strcpy(lancamento->partidas[indice].codigo_conta, conta_origem);
         lancamento->partidas[indice].valor_centavos = valor_centavos;
+        strcpy(lancamento->partidas[indice].tipo, "Debito");
 
-        /* Preparar a partida do destino */
+        /* Partida do destino: CREDITO = ganha (para onde o valor vai) */
         strcpy(lancamento->partidas[indice + 1].codigo_conta, conta_destino);
         lancamento->partidas[indice + 1].valor_centavos = valor_centavos;
+        strcpy(lancamento->partidas[indice + 1].tipo, "Credito");
 
         lancamento->quantidade_partidas += 2;
-
-    Conta origem_antiga = v_contas[pos_origem];
-    Conta destino_antiga = v_contas[pos_destino];
-
-    if (!atualizar_saldo(
-            &v_contas[pos_origem],
-            valor_centavos,
-            1,
-            lancamento->partidas[0].tipo))
-    {
-        printf("Erro ao atualizar a conta de origem.\n");
-        goto cancelar;
-    }
-
-    if (!atualizar_saldo(
-            &v_contas[pos_destino],
-            valor_centavos,
-            0,
-            lancamento->partidas[1].tipo))
-    {
-        v_contas[pos_origem] = origem_antiga;
-        v_contas[pos_destino] = destino_antiga;
-
-        printf("Erro ao atualizar a conta de destino.\n");
-        goto cancelar;
-    }
 
     printf("\nDeseja adicionar outra partida?\n");  //Pergunta se quer outro lançamento(Precisa de 2 no minimo)
     printf("1 - Sim\n");
     printf("0 - Nao\n");
     scanf("%d", &continuar);
     }   
-   
+        for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+        if (strcmp(lancamento->partidas[i].tipo, "Debito") == 0)
+            total_debito += lancamento->partidas[i].valor_centavos;
+        else if (strcmp(lancamento->partidas[i].tipo, "Credito") == 0)
+            total_credito += lancamento->partidas[i].valor_centavos;
+    }
+    if (total_debito != total_credito) {
+        printf("\nTotal de debitos (R$");
+        printf("%lld,%02lld", total_debito / 100, total_debito % 100);
+        printf(") diferente do total de creditos (R$");
+        printf("%lld,%02lld", total_credito / 100, total_credito % 100);
+        printf(").\n");
+        goto cancelar;
+    }
+
+    for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+        int posicao = Encontrar_Conta(
+            lancamento->partidas[i].codigo_conta,
+            v_contas,
+            qnt_contas
+        );
+        int perde = (strcmp(lancamento->partidas[i].tipo, "Debito") == 0);
+
+        if (!atualizar_saldo(&v_contas[posicao],
+                             lancamento->partidas[i].valor_centavos,
+                             perde ? 1 : 0,
+                             lancamento->partidas[i].tipo)) {
+            printf("Erro ao atualizar o saldo da conta %s.\n",
+                   lancamento->partidas[i].codigo_conta);
+            goto cancelar;
+        }
+    }
+
     printf("\n========== RESUMO DO LANCAMENTO ==========\n");
 
     printf("Data: %s\n", lancamento->data);
@@ -541,16 +542,11 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
                lancamento->partidas[i].codigo_conta,
                v_contas[posicao].nome);
 
-        printf("Tipo: %s\n",
-               lancamento->partidas[i].tipo);
-        if (strcmp(lancamento->partidas[i].tipo, "Debito") == 0)
-        {
-            total_debito += lancamento->partidas[i].valor_centavos;
-        }
-        else if (strcmp(lancamento->partidas[i].tipo, "Credito") == 0)
-        {
-            total_credito += lancamento->partidas[i].valor_centavos;
-        }   
+        int recebendo = (strcmp(lancamento->partidas[i].tipo, "Credito") == 0);
+
+        printf("Tipo: %s (%s)\n",
+               lancamento->partidas[i].tipo,
+               recebendo ? "RECEBENDO - saldo aumenta" : "SAINDO - saldo diminui");
         printf("Valor: ");
         imprimir_dinheiro(lancamento->partidas[i].valor_centavos);
         printf("\n");
@@ -562,17 +558,16 @@ void Fazer_lancamento(Conta v_contas[], int qnt_contas, Lancamento *lancamento,i
     // Guardar o lancamento 
     (*cofre_lancamentos)[*qnt_lancamentos] = *lancamento;
     (*qnt_lancamentos)++;
-
     return;
 
     cancelar:
         printf("\nLancamento cancelado.\n");
 
+
         free(lancamento->partidas);
         lancamento->partidas = NULL;
         lancamento->quantidade_partidas = 0;    
 }
-
 
 
 // contas,quantidade de contas,o numero da conta que a gente vai verificar
@@ -608,8 +603,10 @@ void Consultar_saldo(Conta* v_contas,const int num_de_contas){
     long long total_inteiro = 0;
     long long total_centavos = 0;
     corrigir_saldo(v_contas,num_de_contas,indcont,cod_conta,&total_inteiro,&total_centavos);
-    printf("------------------------------------------------------------------");   
-    printf("Saldo Total : %lld,%02lld\n",total_inteiro,total_centavos);
+    printf("Saldo Total : ");  
+    imprimir_dinheiro(total_inteiro * 100 + total_centavos);
+    printf("\n------------------------------------------------------------------"); 
+
 }
 // so falto fazer o for, depois eu faço pq to atrasada
 
