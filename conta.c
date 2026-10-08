@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-int conta_igual(char codigo[],const Conta v[],int n){
+static int conta_igual(char codigo[],const Conta v[],int n){
     for(int i = 0;i<n ; i++){
     if(strcmp(codigo,v[i].codigo) == 0 )
         return 1 ;

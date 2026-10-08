@@ -9,7 +9,6 @@ typedef struct {
     char tipo[20];
 } Conta;
 
-int conta_igual(char codigo[],const Conta v[],int n);
 
 int conta_atualizar_saldo(Conta *conta, long long valor_centavos, int origem, char tipo_lancamento[8]);
 

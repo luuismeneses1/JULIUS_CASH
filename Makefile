@@ -1,5 +1,5 @@
 CC = gcc
-CFLAGS = -Wall -Wextra -g
+CFLAGS = -Wall -Wextra -g -std=c11
 OBJ = main.o auxiliares.o conta.o lancamentos.o menu.o 
 
 JULIUS_CASH: $(OBJ)

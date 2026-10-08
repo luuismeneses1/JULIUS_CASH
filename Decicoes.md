@@ -35,3 +35,73 @@ Para calcular o saldo de uma conta que tem filhas, a função *corrigir_saldo* f
 4. Ajusta os centavos que passarem de 100 para o campo de inteiros.
 
 Se a conta não tiver filhas, o resultado é só o saldo dela mesma.
+
+## Consulta de saldo
+
+A função *conta_consultar_saldo()* é responsável por exibir o saldo total de uma conta, somando também o saldo de todas as suas subcontas.
+
+1. Solicita o código da conta e verifica se ela existe com *conta_encontrar()*. Se não existir, avisa e pede outro código (ou 0 para voltar ao menu).
+2. Começa o saldo com o valor da própria conta, usando variáveis locais, sem alterar o saldo armazenado.
+3. Percorre todas as contas e soma o saldo das descendentes, em qualquer profundidade (ex.: 1.1 soma 1.1.1, 1.1.1.1, ...).
+4. Considera uma conta descendente quando o código começa igual ao do pai (strncmp) e o caractere logo depois do código do pai é um ponto. Isso evita que 1.10 ou 10 sejam tratadas como filhas de 1.1 ou 1.
+5. Reais e centavos são guardados separados, em inteiros, evitando erro de arredondamento. Ao final, os centavos acima de 99 são convertidos em reais (/ 100 e % 100).
+6. Exibe o saldo total no formato reais,centavos (ex.: 140,00).
+
+## Registro de lançamentos e partidas
+
+A função *lancamentos_criar()* é responsável por registrar os lançamentos contábeis, armazenando a data, a descrição e as partidas correspondentes.
+
+1. Solicita a data e a descrição do lançamento.
+2. Pede os códigos das contas de origem e destino, verificando se existem e se não possuem contas filhas.
+3. Solicita o valor e converte para centavos, evitando erros de precisão monetária.
+4. Registra duas partidas por operação: Débito, para a conta de origem (saída), e Crédito, para a conta de destino (recebimento).
+5. Permite adicionar novos pares de partidas ao mesmo lançamento, utilizando *realloc()* para aumentar o vetor dinamicamente.
+6. Verifica se os totais de  débito e crédito são iguais.
+7. Guarda o histórico de lançamentos.
+
+Contas que possuem filhos, não podem realizar lançamentos.
+
+## Listagem de lançamentos
+
+A função *lancamentos_listar()* é responsável por exibir o histórico de lançamentos registrados, com suas partidas.
+
+1. Se não há lançamentos, informa "Nenhum lancamento registrado." e encerra.
+2. Percorre o cofre de lançamentos na ordem em que foram registrados.
+3. Para cada lançamento, exibe o número, a data e a descrição.
+4. Para cada partida do lançamento, exibe o código da conta, o tipo (Debito ou Credito) e o valor.
+5. Apenas lê os dados; não altera lançamentos nem saldos.
+
+## Modularização
+
+
+O código foi dividido em módulos, cada um com uma responsabilidade:
+1. auxiliares: função genérica de realocação de memória, sem depender de
+  nenhuma struct do projeto.
+2. menu: impressão do menu e leitura da opção escolhida.
+3. conta: a struct Conta e as funções que a usam ou alteram (cadastro,
+  listagem, saldo, leitura e impressão de valores monetários).
+4. partidas: apenas um *.h* com a struct Partida (não há funções só dela).
+5. lancamentos: a struct Lancamento e as funções que a usam ou alteram.
+6. main: controla o laço do programa e chama os demais módulos.
+
+Funções usadas só dentro de um módulo são static e não aparecem no .h.
+Todos os .h usam include guards, e o Makefile lista as dependências de
+cada .o, recompilando só o que mudou.
+
+
+As dependências formam um grafo sem ciclos: auxiliares e partidas não
+dependem de ninguém; conta depende de auxiliares; lancamentos depende de
+conta, partidas e auxiliares; main depende de menu, conta e lancamentos.
+A realocação ficou em um módulo próprio, porque, se ela morasse em
+conta, o módulo de lançamentos ficaria dependente de conta também para
+uma tarefa que nada tem a ver com contas. Esse critério (genérica e sem
+tipos do projeto) evita dependência circular.
+Comparada a manter o código em poucos arquivos, a divisão reduz o
+acoplamento: cada arquivo tem um motivo para mudar, e as fases seguintes
+podem alterar um módulo sem reescrever os outros. Separar o menu
+permite trocar a interface sem tocar nas regras de negócio.
+
+A modularização não altera o custo de execução das operações. O ganho
+está na compilação: com as dependências do Makefile, editar um *.c*
+recompila apenas os módulos afetados.
+
