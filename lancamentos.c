@@ -6,8 +6,25 @@
 #include <stdlib.h>
 #include <string.h>
 
+void lancamento_inserir_ordenado(Lancamento **origem, Lancamento *novo){
+    /*Verificação inicial*/
+    if (*origem == NULL || novo->data_total < (*origem)->data_total) {
+        novo->prox = *origem;
+        *origem = novo;
+        return;
+    }
 
-void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,int *qnt_lancamentos,int *lanc_capacidade,Lancamento **cofre_lancamentos){
+    /*Procurar a ordem correta que deve ficar*/
+    Lancamento *p = *origem;
+    while (p->prox != NULL && p->prox->data_total < novo->data_total) {
+        p = p->prox;
+    }
+
+    /*fazer a ligação da atual para a proxima e da antiga para a atual*/
+    novo->prox = p->prox;
+    p->prox = novo;
+}
+void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,int *qnt_lancamentos,Lancamento **Lancamento_origem){
     char conta_origem[20];
     char conta_destino[20];
     int pos_origem;
@@ -17,14 +34,20 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     long long total_credito = 0;
     int continuar = 1;
 
-    *cofre_lancamentos=auxiliares_realocar_memoria(lanc_capacidade,qnt_lancamentos,*cofre_lancamentos,sizeof(*lancamento));
-    
     printf("----------- Novo Lancamento -----------\n");
-    printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data 
-    scanf("%10s", lancamento->data);
+    printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data
 
+    scanf("%d/%d/%d", &lancamento->data_dia,&lancamento->data_mes,&lancamento->data_ano);
+    lancamento->data_total = (lancamento->data_dia ) + (lancamento->data_mes * 100)  + (lancamento->data_ano * 10000 ); /*trasformando as datas em uma so pra usar pra ordenar*/
+    lancamento->prox = NULL;
     printf("Digite a Descricao: "); //Pegando a Descrição
     scanf(" %99[^\n]", lancamento->descricao);    
+
+    Lancamento *atual = (Lancamento*) malloc(sizeof(Lancamento));
+    if(atual == NULL){
+        printf("Erro de memoria");
+        return;
+    }
 
     while(continuar){
         
@@ -162,7 +185,7 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     }
     printf("\n========== RESUMO DO LANCAMENTO ==========\n");
 
-    printf("Data: %s\n", lancamento->data);
+    printf("Data: %d/%d/%d\n", lancamento->data_dia,lancamento->data_mes,lancamento->data_ano);
     printf("Descricao: %s\n", lancamento->descricao);
 
     for (int i = 0; i < lancamento->quantidade_partidas; i++)
@@ -192,7 +215,9 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     printf("\nLancamento realizado com sucesso!\n");
 
     // Guardar o lancamento 
-    (*cofre_lancamentos)[*qnt_lancamentos] = *lancamento;
+    *atual = *lancamento;
+
+    lancamento_inserir_ordenado(Lancamento_origem,atual);
     (*qnt_lancamentos)++;
 
     return;
@@ -200,6 +225,7 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     cancelar:
         printf("\nLancamento cancelado.\n");
 
+        free(atual);
         free(lancamento->partidas);
         lancamento->partidas = NULL;
         lancamento->quantidade_partidas = 0;    
@@ -214,20 +240,21 @@ void lancamentos_listar(int *qnt_lancamentos, Lancamento **cofre_lancamentos){
     }
 
     printf("-------------- LISTANDO LANCAMENTOS -----------\n");
+    Lancamento *p = *cofre_lancamentos;
+    int num_lanc = 1;
+    while(p != NULL ){
 
-    for(int i = 0; i < *qnt_lancamentos; i++){
-        // é so um apelido pra eu nao reescreever a bomba de baixo
-        Lancamento *l = &(*cofre_lancamentos)[i];
+        printf("------ Lancamento %d ------\n", num_lanc);
 
-        printf("------ Lancamento %d ------\n", i + 1);
-
-        printf("Data: %s\n", l->data);
-        printf("Descricao: %s\n", l->descricao);
+        printf("Data: %d/%d/%d\n", p->data_dia,p->data_mes,p->data_ano);
+        printf("Descricao: %s\n", p->descricao);
 
         // o for das partidas
-        for(int j = 0; j < l->quantidade_partidas; j++){
-            printf("  %s | %s | Valor: R$", l->partidas[j].codigo_conta, l->partidas[j].tipo);  
-            conta_imprimir_dinheiro(l->partidas[j].valor_centavos);      
-        }  
+        for(int j = 0; j < p->quantidade_partidas; j++){
+            printf("  %s | %s | Valor: R$", p->partidas[j].codigo_conta, p->partidas[j].tipo);  
+            conta_imprimir_dinheiro(p->partidas[j].valor_centavos);      
+        }
+        num_lanc++;
+        p = p->prox;
     }
 }

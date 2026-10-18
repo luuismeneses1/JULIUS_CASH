@@ -289,10 +289,6 @@ void conta_cadastrar(Conta **v_contas,int *num_de_contas,int *capacidade){
     }
 
     printf("------------- Conta Cadastrada com sucesso ---------\n");
-    printf(" \n");
-    printf(" \n");
-    printf(" \n");
-    printf(" \n");
 
     strcpy((*v_contas)[n].codigo,codigo);
     strcpy((*v_contas)[n].nome,nome);

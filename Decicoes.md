@@ -1,5 +1,7 @@
 # Decisões de estrutura de dados
 
+## Fase1
+
 ## Struct da conta e vetor dinâmico
 
 Cada conta é uma *struct* com tudo o que a conta precisa guardar (código, nome, tipo e saldo). As contas ficam em um *vetor dinâmico de structs*, em que cada posição é uma conta.
@@ -105,3 +107,16 @@ A modularização não altera o custo de execução das operações. O ganho
 está na compilação: com as dependências do Makefile, editar um *.c*
 recompila apenas os módulos afetados.
 
+## Fase 2
+
+## Lançamentos ordenados por data
+
+**Lista encadeada no lugar do vetor.** Antes os lançamentos ficavam num vetor, mas pra ordenar por data isso não compensa: pra encaixar um lançamento antigo, eu teria que empurrar todos os que vêm depois uma posição pra frente (com 10 lançamentos, mexer nos 10). Na lista encadeada eu só encaixo a célula nova e troco **dois ponteiros**. Por exemplo, pra entrar um lançamento entre o 2 e o 3: o novo passa a apontar pro 3, e o 2 passa a apontar pro novo. Ninguém é copiado nem muda de lugar. (Pra achar a posição a função ainda percorre a lista, o ganho é não ter que deslocar nada.)
+
+**Data em três inteiros + *data_total*.** Antes a data era texto (*char*), agora são três inteiros (dia, mês e ano) e um *data_total* = ano × 10000 + mês × 100 + dia (15/12/2026 vira 20261215). Assim, comparar datas vira comparar dois números, que achei bem mais simples do que fazer uma função de ordenação.
+
+**Listar lançamentos.** Mudou pouco: como não é mais vetor, ele anda pela lista de célula em célula até chegar no *NULL*.
+
+**Delay no menu.** Coloquei uma função de delay no fim de cada volta do menu, pra dar tempo de ler o resultado antes do menu voltar.
+
+**Módulo de saída.** Criei o *saida.h* e o *saida.c*, com uma função só (*saida_liberacao*), chamada ao sair do programa. Ela libera o vetor de contas e, pra cada lançamento, as partidas e a célula. Deixei num módulo separado porque achei que fica mais organizado.
