@@ -6,25 +6,40 @@
 #include <stdlib.h>
 #include <string.h>
 
-void lancamento_inserir_ordenado(Lancamento **origem, Lancamento *novo){
-    /*Verificação inicial*/
-    if (*origem == NULL || novo->data_total < (*origem)->data_total) {
-        novo->prox = *origem;
-        *origem = novo;
-        return;
-    }
+typedef struct Lancamento {
+    struct Lancamento *prox;
+    struct Lancamento *ant;
+    int quantidade_partidas;
+    int data_dia;
+    int data_mes;
+    int data_ano;
+    int data_total;
+    Partida *partidas; 
+    char descricao[100];
 
-    /*Procurar a ordem correta que deve ficar*/
-    Lancamento *p = *origem;
-    while (p->prox != NULL && p->prox->data_total < novo->data_total) {
+}Lancamento;
+
+Lancamento *lancamentos_criar_sentinela(void){
+    Lancamento *sentinela = calloc(1, sizeof(Lancamento));
+    if (sentinela == NULL) return NULL;
+    sentinela->prox = sentinela;
+    sentinela->ant = sentinela;
+    return sentinela;
+}
+
+void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo){
+        Lancamento *p = sentinela->prox;
+    while (p != sentinela && p->data_total <= novo->data_total) {
         p = p->prox;
     }
 
-    /*fazer a ligação da atual para a proxima e da antiga para a atual*/
-    novo->prox = p->prox;
-    p->prox = novo;
+    novo->prox = p;
+    novo->ant = p->ant;
+    p->ant->prox = novo;
+    p->ant = novo;
 }
-void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,int *qnt_lancamentos,Lancamento **Lancamento_origem){
+
+void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
     char conta_origem[20];
     char conta_destino[20];
     int pos_origem;
@@ -35,6 +50,13 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     int continuar = 1;
 
     printf("----------- Novo Lancamento -----------\n");
+
+    Lancamento *lancamento = calloc(1, sizeof(Lancamento));
+    if (lancamento == NULL) {
+        printf("Erro de memoria");
+        return;
+    }
+
     printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data
 
     scanf("%d/%d/%d", &lancamento->data_dia,&lancamento->data_mes,&lancamento->data_ano);
@@ -42,12 +64,6 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     lancamento->prox = NULL;
     printf("Digite a Descricao: "); //Pegando a Descrição
     scanf(" %99[^\n]", lancamento->descricao);    
-
-    Lancamento *atual = (Lancamento*) malloc(sizeof(Lancamento));
-    if(atual == NULL){
-        printf("Erro de memoria");
-        return;
-    }
 
     while(continuar){
         
@@ -59,10 +75,10 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
                      goto cancelar;
         }
 
-        pos_origem = conta_encontrar(conta_origem, v_contas, qnt_contas);
+        pos_origem = conta_encontrar(conta_origem, conta_mae);
 
         while (pos_origem == -1 ||
-                conta_tem_filhos(conta_origem, v_contas, qnt_contas)) {
+                conta_tem_filhos(conta_origem,conta_mae)) {
 
                 if (pos_origem == -1) {
                     printf("Conta de origem inexistente.\n");
@@ -77,19 +93,16 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
                      goto cancelar;
                 }
 
-                pos_origem = conta_encontrar(conta_origem,v_contas,qnt_contas);
+                pos_origem = conta_encontrar(conta_origem,conta_mae);
             }
         printf("Digite o codigo da conta de destino: ");
         scanf("%19s", conta_destino);
 
         pos_destino = conta_encontrar(
-            conta_destino,
-            v_contas,
-            qnt_contas
-        );
+            conta_destino,conta_mae);
 
         while (pos_destino == -1 ||
-            conta_tem_filhos(conta_destino, v_contas, qnt_contas) ||
+            conta_tem_filhos(conta_destino,conta_mae) ||
             pos_destino == pos_origem) {
 
             if (pos_destino == -1) {
@@ -109,8 +122,7 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
 
             pos_destino = conta_encontrar(
                 conta_destino,
-                v_contas,
-                qnt_contas
+                conta_mae
             );
         }
 
@@ -166,23 +178,19 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
         goto cancelar;
     }
 
-    for (int i = 0; i < lancamento->quantidade_partidas; i++) {
-        int posicao = conta_encontrar(
-            lancamento->partidas[i].codigo_conta,
-            v_contas,
-            qnt_contas
-        );
-        int perde = (strcmp(lancamento->partidas[i].tipo, "Debito") == 0);
+for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+    int perde = (strcmp(lancamento->partidas[i].tipo, "Debito") == 0);
 
-        if (!conta_atualizar_saldo(&v_contas[posicao],
-                             lancamento->partidas[i].valor_centavos,
-                             perde ? 1 : 0,
-                             lancamento->partidas[i].tipo)) {
-            printf("Erro ao atualizar o saldo da conta %s.\n",
-                   lancamento->partidas[i].codigo_conta);
-            goto cancelar;
-        }   
+    if (!conta_atualizar_saldo(conta_mae,
+                               lancamento->partidas[i].codigo_conta,
+                               lancamento->partidas[i].valor_centavos,
+                               perde ? 1 : 0,
+                               lancamento->partidas[i].tipo)) {
+        printf("Erro ao atualizar o saldo da conta %s.\n",
+               lancamento->partidas[i].codigo_conta);
+        goto cancelar;
     }
+}
     printf("\n========== RESUMO DO LANCAMENTO ==========\n");
 
     printf("Data: %d/%d/%d\n", lancamento->data_dia,lancamento->data_mes,lancamento->data_ano);
@@ -190,15 +198,9 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
 
     for (int i = 0; i < lancamento->quantidade_partidas; i++)
     {
-        int posicao = conta_encontrar(
-            lancamento->partidas[i].codigo_conta,
-            v_contas,
-            qnt_contas
-        );
-
         printf("\nConta: %s - %s\n",
                lancamento->partidas[i].codigo_conta,
-               v_contas[posicao].nome);
+              conta_obter_nome(conta_mae, lancamento->partidas[i].codigo_conta));
 
         int recebendo = (strcmp(lancamento->partidas[i].tipo, "Credito") == 0);
 
@@ -214,39 +216,36 @@ void lancamentos_criar(Conta v_contas[], int qnt_contas, Lancamento *lancamento,
     printf("\n");
     printf("\nLancamento realizado com sucesso!\n");
 
-    // Guardar o lancamento 
-    *atual = *lancamento;
+    lancamento_inserir_ordenado(sentinela,lancamento);
 
-    lancamento_inserir_ordenado(Lancamento_origem,atual);
-    (*qnt_lancamentos)++;
 
     return;
 
     cancelar:
         printf("\nLancamento cancelado.\n");
 
-        free(atual);
         free(lancamento->partidas);
         lancamento->partidas = NULL;
-        lancamento->quantidade_partidas = 0;    
+        lancamento->quantidade_partidas = 0;   
+        free(lancamento) ;
 }
     
     
-void lancamentos_listar(int *qnt_lancamentos, Lancamento **cofre_lancamentos){
+void lancamentos_listar(Lancamento *sentinela){
 
-    if(*qnt_lancamentos == 0){
+    if(sentinela->prox == sentinela){
         printf("Nenhum lancamento registrado.\n");
         return;
     }
 
     printf("-------------- LISTANDO LANCAMENTOS -----------\n");
-    Lancamento *p = *cofre_lancamentos;
+    Lancamento *p = sentinela->prox;
     int num_lanc = 1;
-    while(p != NULL ){
+    while(p != sentinela){
 
         printf("------ Lancamento %d ------\n", num_lanc);
 
-        printf("Data: %d/%d/%d\n", p->data_dia,p->data_mes,p->data_ano);
+        printf("Data: %02d/%02d/%04d\n", p->data_dia,p->data_mes,p->data_ano);
         printf("Descricao: %s\n", p->descricao);
 
         // o for das partidas
@@ -257,4 +256,16 @@ void lancamentos_listar(int *qnt_lancamentos, Lancamento **cofre_lancamentos){
         num_lanc++;
         p = p->prox;
     }
+}
+
+void lancamentos_liberar(Lancamento *sentinela){
+    if (sentinela == NULL) return;
+    Lancamento *p = sentinela->prox;
+    while (p != sentinela){
+        Lancamento *temp = p->prox;
+        free(p->partidas);
+        free(p);
+        p = temp;
+    }
+    free(sentinela);
 }

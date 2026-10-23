@@ -13,23 +13,21 @@ void delay(int milissegundos) {
 }
 
 
-void casos(int opc, Conta **v_contas, int *qnt_contas, int *capacidade, int *qnt_lancamentos, Lancamento **lancamento_origem){
+void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela){
     switch (opc){
-        case 1: conta_cadastrar(v_contas,qnt_contas,capacidade);break;
-        case 2: { if (*qnt_contas < 2) {
+        case 1: conta_cadastrar(conta_origem);break;
+        case 2: { if (Conta_quantidade(conta_origem) < 2) {
                     printf("Cadastre pelo menos duas contas primeiro.\n");
                     break;
                 }
-                Lancamento lancamento = {0};
-                lancamentos_criar(*v_contas, *qnt_contas, &lancamento,
-                                qnt_lancamentos, lancamento_origem);
+                lancamentos_criar(conta_origem,sentinela);
                 break;
             }
-        case 3: conta_listar(*v_contas,*qnt_contas);break;
-        case 4: conta_saldo(*v_contas,*qnt_contas);break;
-        case 5: lancamentos_listar(qnt_lancamentos,lancamento_origem); break;
+        case 3: conta_listar(conta_origem);break;
+        case 4: conta_saldo(conta_origem);break;
+        case 5: lancamentos_listar(sentinela); break;
         case 6: {printf("Saindo do programa...\n");
-                saida_liberacao(*v_contas,*lancamento_origem);
+                saida_liberacao(conta_origem,sentinela);
                 break;}
         default : printf("Opcao invalida\n");
 }}
@@ -39,23 +37,13 @@ void casos(int opc, Conta **v_contas, int *qnt_contas, int *capacidade, int *qnt
 
 
 int main(){
-    int capacidade = 20;
-    int qnt_contas = 0;
-    int qnt_lancamentos=0;
-    // Armazenamento:
-
-    // cofre das contas
-    Conta *v_contas = (Conta*) malloc(capacidade * sizeof(Conta));
-    if(v_contas == NULL){
-        printf("erro de memoria");
-        return 1;
-    }
-    Lancamento *Lancamento_origem= NULL;
+    Conta_geral *conta_origem = contas_criar();
+    Lancamento *sentinela = lancamentos_criar_sentinela();
 
     int caso_escolhido = 0;
     while(caso_escolhido!=6){
         menu_inicial(&caso_escolhido); // Chama o menu e recebe a opção selecionada
-        casos(caso_escolhido, &v_contas, &qnt_contas, &capacidade, &qnt_lancamentos,&Lancamento_origem);
+        casos(caso_escolhido,conta_origem,sentinela);
         delay(1000);
     }
     return 0;

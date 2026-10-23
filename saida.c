@@ -3,16 +3,7 @@
 #include "conta.h"
 #include "lancamentos.h"
 
-void saida_liberacao(Conta *v_contas,Lancamento *lancamento_origem){
-    free(v_contas);
-    Lancamento *original= lancamento_origem;
-    Lancamento *temp;
-    while (original != NULL)
-    {
-        free(original->partidas);
-        temp = original->prox;
-        free(original);
-        original = temp;
-    }
-
+void saida_liberacao(Conta_geral *conta_origem, Lancamento *sentinela){
+    conta_geral_liberar(conta_origem);
+    lancamentos_liberar(sentinela);
 }

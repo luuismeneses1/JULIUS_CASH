@@ -3,5 +3,5 @@
 #include "conta.h"
 #include "lancamentos.h"
 
-void saida_liberacao(Conta *v_contas,Lancamento *lancamento_origem);
+void saida_liberacao(Conta_geral *conta_geral , Lancamento *sentinela);
 #endif
