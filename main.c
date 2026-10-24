@@ -2,6 +2,7 @@
 #include "conta.h"
 #include "lancamentos.h"
 #include "saida.h"
+#include "extrato.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -25,7 +26,7 @@ void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela){
             }
         case 3: conta_listar(conta_origem);break;
         case 4: conta_saldo(conta_origem);break;
-        case 5: lancamentos_listar(sentinela); break;
+        case 5: Extrato(sentinela); break;
         case 6: {printf("Saindo do programa...\n");
                 saida_liberacao(conta_origem,sentinela);
                 break;}

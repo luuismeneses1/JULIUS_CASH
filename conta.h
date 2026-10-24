@@ -30,4 +30,5 @@ void conta_saldo(Conta_geral *conta_geral);
 
 void conta_geral_liberar(Conta_geral *conta_origem);
 
+
 #endif
