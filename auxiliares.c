@@ -1,6 +1,13 @@
 #include "auxiliares.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
+
+
+void delay(int milissegundos) {
+    clock_t inicio = clock();
+    while (clock() < inicio + (milissegundos * (CLOCKS_PER_SEC / 1000)));
+}
 
 void *auxiliares_realocar_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t tipo) {
     void *enderecotemp;

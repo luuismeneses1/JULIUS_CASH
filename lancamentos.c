@@ -6,7 +6,25 @@
 #include <stdlib.h>
 #include <string.h>
 
+void menu_lancamentos(int *lancamento_escolhido){
+    printf("========== Lancamento ==========\n");
+    printf("======== Escolha uma das opcoes abaixo: ======== \n");
+    printf("Opcao 1 : Fazer um Lancamento\n");
+    printf("Opcao 2:  Voltar ao menu principal\n");
+    printf("============================================================================================\n");
 
+    scanf("%d", lancamento_escolhido );
+}
+
+void Casos_lancamento(int opc, Conta_geral *conta_origem, Lancamento *sentinela ){
+    switch (opc)
+    {
+    case 1:lancamentos_criar(conta_origem, sentinela);break;
+    
+    case 2:printf("Voltando ao menu principal...\n");break;
+
+    default : printf("Opcao invalida\n");
+}}
 
 Lancamento *lancamentos_criar_sentinela(void){
     Lancamento *sentinela = calloc(1, sizeof(Lancamento));
@@ -15,6 +33,7 @@ Lancamento *lancamentos_criar_sentinela(void){
     sentinela->ant = sentinela;
     return sentinela;
 }
+
 
 void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo){
     Lancamento *p = sentinela->prox;
@@ -218,7 +237,10 @@ for (int i = 0; i < lancamento->quantidade_partidas; i++) {
         lancamento->quantidade_partidas = 0;   
         free(lancamento) ;
 }
-    
+
+// void lancamentos_criar_agendado(Conta_geral *conta_mae, Lancamento *sentinela){
+
+// }
     
 void lancamentos_listar(Lancamento *sentinela){
 
@@ -230,7 +252,8 @@ void lancamentos_listar(Lancamento *sentinela){
     printf("-------------- LISTANDO LANCAMENTOS -----------\n");
     Lancamento *p = sentinela->prox;
     int num_lanc = 1;
-    while(p != sentinela){
+    int escolha = 0;
+    while(escolha != 3){
 
         printf("------ Lancamento %d ------\n", num_lanc);
 
@@ -242,8 +265,45 @@ void lancamentos_listar(Lancamento *sentinela){
             printf("  %s | %s | Valor: R$", p->partidas[j].codigo_conta, p->partidas[j].tipo);  
             conta_imprimir_dinheiro(p->partidas[j].valor_centavos);      
         }
-        num_lanc++;
-        p = p->prox;
+        printf("\n1 - Proxima pagina\n");
+        printf("2 - Pagina anterior\n");
+        printf("3 - Voltar ao menu\n");
+        printf("Escolha: ");    
+
+        scanf("%d", &escolha);
+
+        switch (escolha) {
+
+            case 1:
+                if (p->prox != sentinela) {
+                    p = p->prox;
+                    num_lanc++;
+                    printf("passando...\n");
+                    delay(1000);
+                } else {
+                    printf("Voce ja esta na ultima pagina.\n");
+                }
+                break;
+
+            case 2:
+                if (p->ant != sentinela) {
+                    p = p->ant;
+                    num_lanc--;
+                    printf("voltando...\n");
+                    delay(1000);
+                } else {
+                    printf("Voce ja esta na primeira pagina.\n");
+                }
+                break;
+
+            case 3:
+               printf("Voltando ao menu...");
+                delay(1000);
+                break;
+
+            default:
+                printf("Opcao invalida.\n");
+        }
     }
 }
 
@@ -257,4 +317,12 @@ void lancamentos_liberar(Lancamento *sentinela){
         p = temp;
     }
     free(sentinela);
+}
+
+void lancamento(Conta_geral *conta_origem ,Lancamento *sentinela){
+    int lancamento_escolhido = 0;
+    while(lancamento_escolhido != 2){
+        menu_lancamentos(&lancamento_escolhido);
+        Casos_lancamento(lancamento_escolhido, conta_origem, sentinela);
+    }
 }

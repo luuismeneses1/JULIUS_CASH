@@ -51,9 +51,9 @@ void extrato_consultar_conta(Lancamento *sentinela ){
 void Casos_Extrato(int opc, Lancamento *sentinela ){
     switch (opc)
     {
-    case 1: lancamentos_listar(sentinela);break;
+    case 1:lancamentos_listar(sentinela);break;
      
-    case 2: extrato_consultar_conta(sentinela); break;
+    case 2:extrato_consultar_conta(sentinela); break;
 
     case 3:printf("Voltando ao menu principal...\n");break;
 

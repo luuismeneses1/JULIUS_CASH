@@ -24,4 +24,6 @@ void lancamentos_listar(Lancamento *sentinela);
 
 void lancamentos_liberar(Lancamento *sentinela);
 
+void lancamento(Conta_geral *conta_geral, Lancamento *sentinela);
+
 #endif

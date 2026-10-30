@@ -5,14 +5,7 @@
 #include "extrato.h"
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
-
-
-void delay(int milissegundos) {
-    clock_t inicio = clock();
-    while (clock() < inicio + (milissegundos * (CLOCKS_PER_SEC / 1000)));
-}
-
+#include "auxiliares.h"
 
 void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela){
     switch (opc){
@@ -21,7 +14,7 @@ void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela){
                     printf("Cadastre pelo menos duas contas primeiro.\n");
                     break;
                 }
-                lancamentos_criar(conta_origem,sentinela);
+                lancamento(conta_origem,sentinela);
                 break;
             }
         case 3: conta_listar(conta_origem);break;
@@ -32,10 +25,6 @@ void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela){
                 break;}
         default : printf("Opcao invalida\n");
 }}
-
-
-
-
 
 int main(){
     Conta_geral *conta_origem = contas_criar();
