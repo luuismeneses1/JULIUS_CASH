@@ -4,7 +4,7 @@
 #include <time.h>
 
 
-void delay(int milissegundos) {
+void auxiliares_delay(int milissegundos) {
     clock_t inicio = clock();
     while (clock() < inicio + (milissegundos * (CLOCKS_PER_SEC / 1000)));
 }
@@ -27,4 +27,40 @@ void *auxiliares_realocar_memoria(int *capacidade, int*qnt,void * endereco_antig
     }
 
     return endereco_antigo;
+}
+
+
+int auxiliares_eh_bissexto(int ano)
+{
+    if ((ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0){
+        return 1;
+    }
+
+    return 0;
+
+}
+
+int auxiliares_verificar_data(int dia, int mes, int ano)
+{
+    int dia_meses[13] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int limite;
+
+    if (mes < 1 || mes > 12) {
+        return 0;
+    }
+
+    if (dia < 1) {
+        return 0;
+    }
+
+    limite = dia_meses[mes];
+    if (mes == 2 && auxiliares_eh_bissexto(ano)) {
+        limite = 29;
+    }
+
+    if (dia > limite) {
+        return 0;
+    }
+
+    return 1;
 }

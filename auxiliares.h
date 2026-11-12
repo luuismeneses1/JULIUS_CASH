@@ -3,6 +3,8 @@
 #include <stddef.h>
 
 void *auxiliares_realocar_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t tipo);
-void delay(int segundos);
+void auxiliares_delay(int segundos);
+int auxiliares_eh_bissexto(int ano);
+int auxiliares_verificar_data(int dia, int mes, int ano);
 
 #endif

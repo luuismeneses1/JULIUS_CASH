@@ -34,7 +34,7 @@ int main(){
     while(caso_escolhido!=6){
         menu_inicial(&caso_escolhido); // Chama o menu e recebe a opção selecionada
         casos(caso_escolhido,conta_origem,sentinela);
-        delay(1000);
+        auxiliares_delay(1000);
     }
     return 0;
 }

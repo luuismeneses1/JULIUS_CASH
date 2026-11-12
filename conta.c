@@ -28,7 +28,7 @@ Conta_geral *contas_criar(void){
     conta_origem->v_contas = malloc(conta_origem->capacidade * sizeof(Conta));
     if (conta_origem->v_contas == NULL) {
         free(conta_origem);
-        printf("Erro de memoria");
+        printf("\nErro de memoria\n");
         return NULL;
     }
     return conta_origem;
@@ -318,7 +318,7 @@ void conta_cadastrar(Conta_geral *conta_origem){
         erro_tipo = conta_verificar_tipo(tipo);
     }
 
-    printf("Informe o saldo inicial da conta (use ponto nos centavos, ex: 100.50):\n");
+    printf("Informe o saldo inicial da conta (use ponto nos centavos, ex: 100.50):");
     while (1) {
         int negativo = 0;
         const char *p;
@@ -364,7 +364,7 @@ void conta_saldo(Conta_geral *conta_origem){
     const int nao_existe= -1 ;
 
 
-    printf("Digite o numero da conta\n");
+    printf("Digite o numero da conta: ");
     scanf("%19s",cod_conta);
 
     // conta_encontrar ja é uma funcao auxiliar la encima, e retorna o indice
@@ -374,7 +374,7 @@ void conta_saldo(Conta_geral *conta_origem){
     while( indcont == nao_existe)
     {
         printf("Conta não existente\n");
-        printf("Digite o número da conta ou digite 0 para voltar para o menu principal\n");
+        printf("Digite o número da conta ou digite 0 para voltar para ao menu principal\n");
         scanf("%19s",cod_conta);
 
         // volta para o menu

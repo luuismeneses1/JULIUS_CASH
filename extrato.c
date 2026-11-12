@@ -6,11 +6,11 @@
 
 
 void Menu_Extrato(int *caso_escolhido_extrato){
-    printf("========== EXTRATO ==========\n");
+    printf("\n========== EXTRATO ==========\n");
     printf("======== Escolha uma das opcoes abaixo: ======== \n");
     printf("Opcao 1 : Listar todos os lancamentos\n");
     printf("Opcao 2 : Consultar por conta\n");
-    printf("Opcao 3 :  Voltar ao menu principal\n");
+    printf("Opcao 3 : Voltar ao menu principal\n");
     printf("============================================================================================\n");
 
     scanf("%d", caso_escolhido_extrato );
@@ -33,12 +33,12 @@ void extrato_consultar_conta(Lancamento *sentinela ){
         }
         if (pertence_conta == 1){
             encontrar_conta = 1;
-            printf("\n----- Lancamento encontrado -----\n");
+            printf("\n----- Lancamento encontrado -----\n\n");
             printf("Data: %02d/%02d/%04d\n", contas->data_dia,contas->data_mes,contas->data_ano);
             printf("Descricao: %s\n", contas->descricao);
 
             for(int i = 0; i < contas->quantidade_partidas; i++){
-                printf("Conta: %s | Tipo: %s | Valor: R$", contas->partidas[i].codigo_conta, contas->partidas[i].tipo);
+                printf("Conta: %s | Tipo: %s | Valor: R$ ", contas->partidas[i].codigo_conta, contas->partidas[i].tipo);
                 conta_imprimir_dinheiro(contas->partidas[i].valor_centavos);
             }
         }

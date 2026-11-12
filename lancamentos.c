@@ -279,9 +279,10 @@ void lancamentos_listar(Lancamento *sentinela){
                     p = p->prox;
                     num_lanc++;
                     printf("passando...\n");
-                    delay(1000);
+                    auxiliares_delay(1000);
                 } else {
                     printf("Voce ja esta na ultima pagina.\n");
+                    auxiliares_delay(1000);
                 }
                 break;
 
@@ -290,7 +291,7 @@ void lancamentos_listar(Lancamento *sentinela){
                     p = p->ant;
                     num_lanc--;
                     printf("voltando...\n");
-                    delay(1000);
+                    auxiliares_delay(1000);
                 } else {
                     printf("Voce ja esta na primeira pagina.\n");
                 }
@@ -298,7 +299,7 @@ void lancamentos_listar(Lancamento *sentinela){
 
             case 3:
                printf("Voltando ao menu...");
-                delay(1000);
+                auxiliares_delay(1000);
                 break;
 
             default:
