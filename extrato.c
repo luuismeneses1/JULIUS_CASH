@@ -1,5 +1,6 @@
 #include "extrato.h"
 #include "partidas.h"
+#include "auxiliares.h"
 #include "conta.h"
 #include <string.h>
 #include <stdio.h>
@@ -32,20 +33,62 @@ void extrato_consultar_conta(Lancamento *sentinela ){
             }
         }
         if (pertence_conta == 1){
-            encontrar_conta = 1;
-            printf("\n----- Lancamento encontrado -----\n\n");
-            printf("Data: %02d/%02d/%04d\n", contas->data_dia,contas->data_mes,contas->data_ano);
-            printf("Descricao: %s\n", contas->descricao);
+            int num_lanc = 1;
+            int escolha = 0;
+            while(escolha != 3){
+                encontrar_conta = 1;
+                printf("\n----- Lancamento encontrado -----\n\n");
+                printf("Data: %02d/%02d/%04d\n", contas->data_dia,contas->data_mes,contas->data_ano);
+                printf("Descricao: %s\n", contas->descricao);
 
-            for(int i = 0; i < contas->quantidade_partidas; i++){
-                printf("Conta: %s | Tipo: %s | Valor: R$ ", contas->partidas[i].codigo_conta, contas->partidas[i].tipo);
-                conta_imprimir_dinheiro(contas->partidas[i].valor_centavos);
+                for(int i = 0; i < contas->quantidade_partidas; i++){
+                    printf("Conta: %s | Tipo: %s | Valor: R$ ", contas->partidas[i].codigo_conta, contas->partidas[i].tipo);
+                    conta_imprimir_dinheiro(contas->partidas[i].valor_centavos);
+                }
+                printf("\n1 - Proxima pagina\n");
+                printf("2 - Pagina anterior\n");
+                printf("3 - Voltar ao menu\n");
+                printf("Escolha: ");    
+                scanf("%d", &escolha);
+                switch (escolha) {
+                        case 1:
+                            if (contas->prox != sentinela) {
+                                contas = contas->prox;
+                                num_lanc++;
+                                printf("passando...\n");
+                                auxiliares_delay(1000);
+                            } else {
+                                printf("Voce ja esta na ultima pagina.\n");
+                                auxiliares_delay(1000);
+                            }
+                            break;
+
+                        case 2:
+                            if (contas->ant != sentinela) {
+                                contas = contas->ant;
+                                num_lanc--;
+                                printf("voltando...\n");
+                                auxiliares_delay(1000);
+                            } else {
+                                printf("Voce ja esta na primeira pagina.\n");
+                            }
+                            break;
+
+                        case 3:
+                        printf("Voltando ao menu...");
+                            auxiliares_delay(1000);
+                            break;
+
+                        default:
+                            printf("Opcao invalida.\n");
+                    }
+                 }
             }
+            contas = contas->prox; 
         }
-     contas = contas->prox; 
-    }
     if (encontrar_conta == 0) {
-        printf("Nenhum lancamento encontrado para essa conta.\n");
+        printf("\nNenhum lancamento encontrado para essa conta.\n");
+        auxiliares_delay(1000);
     }
 }
 void Casos_Extrato(int opc, Lancamento *sentinela ){
