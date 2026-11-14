@@ -18,6 +18,14 @@ void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo);
 
 Lancamento *lancamentos_criar_sentinela(void);
 
+int lancamento_aplicar_saldos(Conta_geral *conta_geral,
+                              const Lancamento *lancamento, int reverter);
+
+void lancamentos_desligar(Lancamento *lancamento);
+/* Tira o lancamento da lista, sem liberar a memoria. O no precisa estar na
+   lista e nao pode ser a sentinela. Depois da chamada, ant e prox ficam NULL
+   ate o no ser reinserido. */
+                              
 void lancamentos_criar(Conta_geral *conta_geral, Lancamento *sentinela);
 
 void lancamentos_listar(Lancamento *sentinela);

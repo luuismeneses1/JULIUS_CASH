@@ -26,6 +26,25 @@ void Casos_lancamento(int opc, Conta_geral *conta_origem, Lancamento *sentinela 
     default : printf("Opcao invalida\n");
 }}
 
+int lancamento_aplicar_saldos(Conta_geral *conta_geral,
+                              const Lancamento *lancamento, int reverter)
+{
+    for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+        char tipo_temp[8];
+        int eh_debito = (strcmp(lancamento->partidas[i].tipo, "Debito") == 0);
+        int origem = reverter ? !eh_debito : eh_debito;
+
+        if (!conta_atualizar_saldo(conta_geral,
+                                   lancamento->partidas[i].codigo_conta,
+                                   lancamento->partidas[i].valor_centavos,
+                                   origem,
+                                   tipo_temp)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 Lancamento *lancamentos_criar_sentinela(void){
     Lancamento *sentinela = calloc(1, sizeof(Lancamento));
     if (sentinela == NULL) return NULL;
@@ -45,6 +64,14 @@ void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo){
     novo->ant = p->ant;
     p->ant->prox = novo;
     p->ant = novo;
+}
+
+void lancamentos_desligar(Lancamento *lancamento)
+{
+    lancamento->ant->prox = lancamento->prox;
+    lancamento->prox->ant = lancamento->ant;
+    lancamento->ant = NULL;
+    lancamento->prox = NULL;
 }
 
 void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
@@ -186,19 +213,11 @@ void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
         goto cancelar;
     }
 
-for (int i = 0; i < lancamento->quantidade_partidas; i++) {
-    int perde = (strcmp(lancamento->partidas[i].tipo, "Debito") == 0);
-
-    if (!conta_atualizar_saldo(conta_mae,
-                               lancamento->partidas[i].codigo_conta,
-                               lancamento->partidas[i].valor_centavos,
-                               perde ? 1 : 0,
-                               lancamento->partidas[i].tipo)) {
-        printf("Erro ao atualizar o saldo da conta %s.\n",
-               lancamento->partidas[i].codigo_conta);
+    if (!lancamento_aplicar_saldos(conta_mae, lancamento, 0)) {
+        printf("Erro ao atualizar os saldos das contas.\n");
         goto cancelar;
     }
-}
+    
     printf("\n========== RESUMO DO LANCAMENTO ==========\n");
 
     printf("Data: %d/%d/%d\n", lancamento->data_dia,lancamento->data_mes,lancamento->data_ano);
