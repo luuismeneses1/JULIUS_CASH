@@ -239,27 +239,27 @@ static int conta_ordenar(const void *a, const void *b) {
     return strcmp(contaA->codigo, contaB->codigo);
 }
 
-static void conta_corrigir_saldo (Conta *v_contas,int num_contas,int posicao,char *cod_conta,long long *saldo_real,long long *saldo_centavos){
-    /*Função que vai corrigir o saldo das contas pais e caso seja uma conta filho nao faz nada*/
+// static void conta_corrigir_saldo (Conta *v_contas,int num_contas,int posicao,char *cod_conta,long long *saldo_real,long long *saldo_centavos){
+//     /*Função que vai corrigir o saldo das contas pais e caso seja uma conta filho nao faz nada*/
 
-    int tamanho_pai = strlen(cod_conta);
-    /*variaveis "locais" vão ser iguais ao saldo da conta para eu alterar apenas essas variaveis e não o saldo original*/
-    *saldo_real = v_contas[posicao].saldo_inteiro;
-    *saldo_centavos = v_contas[posicao].saldo_centavos;
-    for(int i = 0;i < num_contas;i++){
-        if(i == posicao){
-            continue;
-        }
-    char conta_dependete = v_contas[i].codigo[tamanho_pai];
-    if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0 &&  conta_dependete =='.'){
-            *saldo_real += v_contas[i].saldo_inteiro;
-            *saldo_centavos += v_contas[i].saldo_centavos;
-        }
-    }
-    *saldo_real += *saldo_centavos / 100;
-    *saldo_centavos = *saldo_centavos % 100;
-    /*caso tenha estouro d centavos*/
-}
+//     int tamanho_pai = strlen(cod_conta);
+//     /*variaveis "locais" vão ser iguais ao saldo da conta para eu alterar apenas essas variaveis e não o saldo original*/
+//     *saldo_real = v_contas[posicao].saldo_inteiro;
+//     *saldo_centavos = v_contas[posicao].saldo_centavos;
+//     for(int i = 0;i < num_contas;i++){
+//         if(i == posicao){
+//             continue;
+//         }
+//     char conta_dependete = v_contas[i].codigo[tamanho_pai];
+//     if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0 &&  conta_dependete =='.'){
+//             *saldo_real += v_contas[i].saldo_inteiro;
+//             *saldo_centavos += v_contas[i].saldo_centavos;
+//         }
+//     }
+//     *saldo_real += *saldo_centavos / 100;
+//     *saldo_centavos = *saldo_centavos % 100;
+//     /*caso tenha estouro d centavos*/
+// }
 
    void conta_geral_liberar(Conta_geral *conta_origem){
        if (conta_origem == NULL) return;
@@ -356,6 +356,54 @@ void conta_listar(Conta_geral *conta_origem){
         printf("%s %s %s\n",conta_origem->v_contas[i].tipo,conta_origem->v_contas[i].codigo,conta_origem->v_contas[i].nome);
     }
 }
+static int conta_eh_filha(char* mae, Conta filha){
+    // se o começo for igual a da mae e filha
+    char quebra='.';
+    int tamanho=strlen(mae);
+    char * resto_filha;
+
+      // se o começo da filha é igual a da mae
+    if(strncmp(mae,filha.codigo,tamanho)==0){
+        resto_filha=filha.codigo+tamanho+1;
+      // se o codigo tem um ponto depois da mae e se nao tem outro ponto depois do degrau do filho
+        if  (filha.codigo[tamanho]==quebra && strchr(resto_filha,quebra)== NULL){
+                return 1;
+    }}
+    return 0;
+} 
+
+/// /
+/// 
+ static long conta_saldo_hierarquico(const Conta_geral *conta_origem,char *codigo_fornecido){
+    // o indice da mae
+
+    int ind_mae=conta_encontrar(codigo_fornecido,conta_origem);
+    Conta *cofre_contas=conta_origem->v_contas;
+    Conta mae= cofre_contas[ind_mae];
+    long long saldo_filha;
+    long long saldo_total= mae.saldo_inteiro*100 + mae.saldo_centavos;
+    
+    
+     // controlar o for
+    int qnt_contas= conta_origem->num_de_contas;
+    // se a conta  tiver filhos
+    if(conta_tem_filhos(codigo_fornecido,conta_origem)){
+        // ele responsavel por verificar cada conta
+       
+        for(int i=0;i<qnt_contas;i++){
+            // tem filha , a primeira conta do vetor é filha, se sim
+            if(conta_eh_filha(codigo_fornecido,cofre_contas[i])){
+                // guardando o da filha
+                saldo_filha=conta_saldo_hierarquico(conta_origem,cofre_contas[i].codigo);
+                // saldo da mae + fiha
+                 saldo_total+= saldo_filha;
+            // se ela no for minha filha, pula pro proximo
+            }
+    } }return saldo_total;}
+   
+ 
+
+
 
 void conta_saldo(Conta_geral *conta_origem){
 
@@ -386,11 +434,9 @@ void conta_saldo(Conta_geral *conta_origem){
 
     }
     /*variaveis locais que vão receber o valor da conta pra não precisar alterar o saldo original da conta*/
-    long long total_inteiro = 0;
-    long long total_centavos = 0;
-    conta_corrigir_saldo(conta_origem->v_contas,conta_origem->num_de_contas,indcont,cod_conta,&total_inteiro,&total_centavos);
-    printf("Saldo Total : ");  
-    conta_imprimir_dinheiro(total_inteiro * 100 + total_centavos);
+    long long total=conta_saldo_hierarquico(conta_origem,cod_conta);
+    
+    conta_imprimir_dinheiro(total);
     printf("\n------------------------------------------------------------------"); 
 
 }
