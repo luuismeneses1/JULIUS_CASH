@@ -6,25 +6,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void menu_lancamentos(int *lancamento_escolhido){
-    printf("========== Lancamento ==========\n");
-    printf("======== Escolha uma das opcoes abaixo: ======== \n");
-    printf("Opcao 1 : Fazer um Lancamento\n");
-    printf("Opcao 2:  Voltar ao menu principal\n");
-    printf("============================================================================================\n");
 
-    scanf("%d", lancamento_escolhido );
-}
 
-void Casos_lancamento(int opc, Conta_geral *conta_origem, Lancamento *sentinela ){
-    switch (opc)
-    {
-    case 1:lancamentos_criar(conta_origem, sentinela);break;
-    
-    case 2:printf("Voltando ao menu principal...\n");break;
 
-    default : printf("Opcao invalida\n");
-}}
 
 int lancamento_aplicar_saldos(Conta_geral *conta_geral,
                               const Lancamento *lancamento, int reverter)
@@ -74,7 +58,7 @@ void lancamentos_desligar(Lancamento *lancamento)
     lancamento->prox = NULL;
 }
 
-void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
+Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
     char conta_origem[20];
     char conta_destino[20];
     int pos_origem;
@@ -89,7 +73,7 @@ void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
     Lancamento *lancamento = calloc(1, sizeof(Lancamento));
     if (lancamento == NULL) {
         printf("Erro de memoria");
-        return;
+        return NULL;
     }
 
     printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data
@@ -246,7 +230,7 @@ void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
     lancamento_inserir_ordenado(sentinela,lancamento);
 
 
-    return;
+    return lancamento;
 
     cancelar:
         printf("\nLancamento cancelado.\n");
@@ -254,7 +238,8 @@ void lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
         free(lancamento->partidas);
         lancamento->partidas = NULL;
         lancamento->quantidade_partidas = 0;   
-        free(lancamento) ;
+        free(lancamento);
+        return NULL;
 }
 
 // void lancamentos_criar_agendado(Conta_geral *conta_mae, Lancamento *sentinela){
@@ -339,10 +324,3 @@ void lancamentos_liberar(Lancamento *sentinela){
     free(sentinela);
 }
 
-void lancamento(Conta_geral *conta_origem ,Lancamento *sentinela){
-    int lancamento_escolhido = 0;
-    while(lancamento_escolhido != 2){
-        menu_lancamentos(&lancamento_escolhido);
-        Casos_lancamento(lancamento_escolhido, conta_origem, sentinela);
-    }
-}

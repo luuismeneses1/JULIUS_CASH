@@ -26,12 +26,10 @@ void lancamentos_desligar(Lancamento *lancamento);
    lista e nao pode ser a sentinela. Depois da chamada, ant e prox ficam NULL
    ate o no ser reinserido. */
                               
-void lancamentos_criar(Conta_geral *conta_geral, Lancamento *sentinela);
+Lancamento *lancamentos_criar(Conta_geral *conta_geral, Lancamento *sentinela);
 
 void lancamentos_listar(Lancamento *sentinela);
 
 void lancamentos_liberar(Lancamento *sentinela);
-
-void lancamento(Conta_geral *conta_geral, Lancamento *sentinela);
 
 #endif

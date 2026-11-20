@@ -2,8 +2,10 @@
 #include <stdlib.h>
 #include "conta.h"
 #include "lancamentos.h"
-
-void saida_liberacao(Conta_geral *conta_origem, Lancamento *sentinela){
+#include "saida.h"
+#include "historico.h"
+void saida_liberacao(Conta_geral *conta_origem, Lancamento *sentinela, Historico *historico){
     conta_geral_liberar(conta_origem);
+    historico_liberar(historico);
     lancamentos_liberar(sentinela);
 }
