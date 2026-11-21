@@ -14,6 +14,7 @@ void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela, Historico *
         case 1: conta_cadastrar(conta_origem);break;
         case 2: { if (Conta_quantidade(conta_origem) < 2) {
                     printf("Cadastre pelo menos duas contas primeiro.\n");
+                    auxiliares_delay(1500);
                     break;
                 }
                 menu_lancamentos_iniciar(conta_origem,sentinela, historico);
@@ -28,13 +29,15 @@ void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela, Historico *
         default : printf("Opcao invalida\n");
 }}
 
-int main(){
+int main(void){
     Conta_geral *conta_origem = contas_criar();
     Lancamento *sentinela = lancamentos_criar_sentinela();
     Historico *historico = historico_criar();
 
     if (conta_origem == NULL || sentinela == NULL || historico == NULL ){
         saida_liberacao(conta_origem, sentinela, historico);
+
+        printf("Erro de memória\n");
 
         return 1;
     }
