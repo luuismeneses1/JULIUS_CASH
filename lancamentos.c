@@ -1,14 +1,10 @@
 #include "lancamentos.h"
-#include "conta.h"
-#include "partidas.h"
-#include "auxiliares.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-
-
-
+#include "auxiliares.h"
+#include "conta.h"
+#include "partidas.h"
 
 int lancamento_aplicar_saldos(Conta_geral *conta_geral,
                               const Lancamento *lancamento, int reverter)
@@ -18,27 +14,27 @@ int lancamento_aplicar_saldos(Conta_geral *conta_geral,
         int eh_debito = (strcmp(lancamento->partidas[i].tipo, "Debito") == 0);
         int origem = reverter ? !eh_debito : eh_debito;
 
-        if (!conta_atualizar_saldo(conta_geral,
-                                   lancamento->partidas[i].codigo_conta,
-                                   lancamento->partidas[i].valor_centavos,
-                                   origem,
-                                   tipo_temp)) {
+        if (!conta_atualizar_saldo(
+                conta_geral, lancamento->partidas[i].codigo_conta,
+                lancamento->partidas[i].valor_centavos, origem, tipo_temp)) {
             return 0;
         }
     }
     return 1;
 }
 
-Lancamento *lancamentos_criar_sentinela(void){
+Lancamento *lancamentos_criar_sentinela(void)
+{
     Lancamento *sentinela = calloc(1, sizeof(Lancamento));
-    if (sentinela == NULL) return NULL;
+    if (sentinela == NULL)
+        return NULL;
     sentinela->prox = sentinela;
     sentinela->ant = sentinela;
     return sentinela;
 }
 
-
-void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo){
+void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo)
+{
     Lancamento *p = sentinela->prox;
     while (p != sentinela && p->data_total <= novo->data_total) {
         p = p->prox;
@@ -58,7 +54,8 @@ void lancamentos_desligar(Lancamento *lancamento)
     lancamento->prox = NULL;
 }
 
-Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
+Lancamento *lancamentos_criar(Conta_geral *conta_mae, Lancamento *sentinela)
+{
     char conta_origem[20];
     char conta_destino[20];
     int pos_origem;
@@ -76,53 +73,55 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
         return NULL;
     }
 
-    printf("Digite a Data (DD/MM/AAAA):\n");  //Pegando A Data
+    printf("Digite a Data (DD/MM/AAAA):\n"); // Pegando A Data
 
-    scanf("%d/%d/%d", &lancamento->data_dia,&lancamento->data_mes,&lancamento->data_ano);
-    lancamento->data_total = (lancamento->data_dia ) + (lancamento->data_mes * 100)  + (lancamento->data_ano * 10000 ); /*trasformando as datas em uma so pra usar pra ordenar*/
+    scanf("%d/%d/%d", &lancamento->data_dia, &lancamento->data_mes,
+          &lancamento->data_ano);
+    lancamento->data_total =
+        (lancamento->data_dia) + (lancamento->data_mes * 100) +
+        (lancamento->data_ano *
+         10000); /*trasformando as datas em uma so pra usar pra ordenar*/
     lancamento->prox = NULL;
-    printf("Digite a Descricao: "); //Pegando a Descrição
-    scanf(" %99[^\n]", lancamento->descricao);    
+    printf("Digite a Descricao: "); // Pegando a Descrição
+    scanf(" %99[^\n]", lancamento->descricao);
 
-    while(continuar){
-        
+    while (continuar) {
+
         printf("\n----------- NOVA PARTIDA -----------\n");
-        
+
         printf("Digite o codigo da conta de origem ou 0 para cancelar:");
         scanf("%19s", conta_origem);
         if (strcmp(conta_origem, "0") == 0) {
-                     goto cancelar;
+            goto cancelar;
         }
 
         pos_origem = conta_encontrar(conta_origem, conta_mae);
 
-        while (pos_origem == -1 ||
-                conta_tem_filhos(conta_origem,conta_mae)) {
+        while (pos_origem == -1 || conta_tem_filhos(conta_origem, conta_mae)) {
 
-                if (pos_origem == -1) {
-                    printf("Conta de origem inexistente.\n");
-                } else {
-                    printf("A conta de origem possui contas filhas.\n");
-                }
-
-                printf("Digite outro codigo de origem ou 0 para cancelar: ");
-                scanf("%19s", conta_origem);
-
-                if (strcmp(conta_origem, "0") == 0) {
-                     goto cancelar;
-                }
-
-                pos_origem = conta_encontrar(conta_origem,conta_mae);
+            if (pos_origem == -1) {
+                printf("Conta de origem inexistente.\n");
+            } else {
+                printf("A conta de origem possui contas filhas.\n");
             }
+
+            printf("Digite outro codigo de origem ou 0 para cancelar: ");
+            scanf("%19s", conta_origem);
+
+            if (strcmp(conta_origem, "0") == 0) {
+                goto cancelar;
+            }
+
+            pos_origem = conta_encontrar(conta_origem, conta_mae);
+        }
         printf("Digite o codigo da conta de destino: ");
         scanf("%19s", conta_destino);
 
-        pos_destino = conta_encontrar(
-            conta_destino,conta_mae);
+        pos_destino = conta_encontrar(conta_destino, conta_mae);
 
         while (pos_destino == -1 ||
-            conta_tem_filhos(conta_destino,conta_mae) ||
-            pos_destino == pos_origem) {
+               conta_tem_filhos(conta_destino, conta_mae) ||
+               pos_destino == pos_origem) {
 
             if (pos_destino == -1) {
                 printf("Conta de destino inexistente.\n");
@@ -136,28 +135,25 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
             scanf("%19s", conta_destino);
 
             if (strcmp(conta_destino, "0") == 0) {
-                 goto cancelar;
+                goto cancelar;
             }
 
-            pos_destino = conta_encontrar(
-                conta_destino,
-                conta_mae
-            );
+            pos_destino = conta_encontrar(conta_destino, conta_mae);
         }
 
         printf("\n");
         valor_centavos = conta_ler_valor_centavos();
-        
-        while(valor_centavos <= 0){   /*Verifica o Valor */
+
+        while (valor_centavos <= 0) { /*Verifica o Valor */
             printf("Valor invalido, o valor deve ser maior que zero\n");
             printf("Digite Novamente:");
             valor_centavos = conta_ler_valor_centavos();
         }
         int indice = lancamento->quantidade_partidas;
-        Partida *novo = realloc( lancamento->partidas, (indice + 2) * sizeof(Partida) );
-        
-        if (novo == NULL)
-        {
+        Partida *novo =
+            realloc(lancamento->partidas, (indice + 2) * sizeof(Partida));
+
+        if (novo == NULL) {
             printf("Erro ao reservar memoria para as partidas.\n");
             goto cancelar;
         }
@@ -176,13 +172,14 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
 
         lancamento->quantidade_partidas += 2;
 
-
-    printf("\nDeseja adicionar outra partida?\n");  //Pergunta se quer outro lançamento(Precisa de 2 no minimo)
-    printf("1 - Sim\n");
-    printf("0 - Nao\n");
-    scanf("%d", &continuar);
-    }   
-        for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+        printf("\nDeseja adicionar outra partida?\n"); // Pergunta se quer outro
+                                                       // lançamento(Precisa de
+                                                       // 2 no minimo)
+        printf("1 - Sim\n");
+        printf("0 - Nao\n");
+        scanf("%d", &continuar);
+    }
+    for (int i = 0; i < lancamento->quantidade_partidas; i++) {
         if (strcmp(lancamento->partidas[i].tipo, "Debito") == 0)
             total_debito += lancamento->partidas[i].valor_centavos;
         else if (strcmp(lancamento->partidas[i].tipo, "Credito") == 0)
@@ -201,23 +198,23 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
         printf("Erro ao atualizar os saldos das contas.\n");
         goto cancelar;
     }
-    
+
     printf("\n========== RESUMO DO LANCAMENTO ==========\n");
 
-    printf("Data: %d/%d/%d\n", lancamento->data_dia,lancamento->data_mes,lancamento->data_ano);
+    printf("Data: %d/%d/%d\n", lancamento->data_dia, lancamento->data_mes,
+           lancamento->data_ano);
     printf("Descricao: %s\n", lancamento->descricao);
 
-    for (int i = 0; i < lancamento->quantidade_partidas; i++)
-    {
-        printf("\nConta: %s - %s\n",
-               lancamento->partidas[i].codigo_conta,
-              conta_obter_nome(conta_mae, lancamento->partidas[i].codigo_conta));
+    for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+        printf(
+            "\nConta: %s - %s\n", lancamento->partidas[i].codigo_conta,
+            conta_obter_nome(conta_mae, lancamento->partidas[i].codigo_conta));
 
         int recebendo = (strcmp(lancamento->partidas[i].tipo, "Credito") == 0);
 
-        printf("Tipo: %s (%s)\n",
-               lancamento->partidas[i].tipo,
-               recebendo ? "RECEBENDO - saldo aumenta" : "SAINDO - saldo diminui");
+        printf("Tipo: %s (%s)\n", lancamento->partidas[i].tipo,
+               recebendo ? "RECEBENDO - saldo aumenta"
+                         : "SAINDO - saldo diminui");
 
         printf("Valor: ");
         conta_imprimir_dinheiro(lancamento->partidas[i].valor_centavos);
@@ -227,28 +224,29 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae,Lancamento *sentinela){
     printf("\n");
     printf("\nLancamento realizado com sucesso!\n");
 
-    lancamento_inserir_ordenado(sentinela,lancamento);
-
+    lancamento_inserir_ordenado(sentinela, lancamento);
 
     return lancamento;
 
-    cancelar:
-        printf("\nLancamento cancelado.\n");
+cancelar:
+    printf("\nLancamento cancelado.\n");
 
-        free(lancamento->partidas);
-        lancamento->partidas = NULL;
-        lancamento->quantidade_partidas = 0;   
-        free(lancamento);
-        return NULL;
+    free(lancamento->partidas);
+    lancamento->partidas = NULL;
+    lancamento->quantidade_partidas = 0;
+    free(lancamento);
+    return NULL;
 }
 
-// void lancamentos_criar_agendado(Conta_geral *conta_mae, Lancamento *sentinela){
+// void lancamentos_criar_agendado(Conta_geral *conta_mae, Lancamento
+// *sentinela){
 
 // }
-    
-void lancamentos_listar(Lancamento *sentinela){
 
-    if(sentinela->prox == sentinela){
+void lancamentos_listar(Lancamento *sentinela)
+{
+
+    if (sentinela->prox == sentinela) {
         printf("Nenhum lancamento registrado.\n");
         return;
     }
@@ -257,66 +255,69 @@ void lancamentos_listar(Lancamento *sentinela){
     Lancamento *p = sentinela->prox;
     int num_lanc = 1;
     int escolha = 0;
-    while(escolha != 3){
+    while (escolha != 3) {
 
         printf("------ Lancamento %d ------\n", num_lanc);
 
-        printf("Data: %02d/%02d/%04d\n", p->data_dia,p->data_mes,p->data_ano);
+        printf("Data: %02d/%02d/%04d\n", p->data_dia, p->data_mes, p->data_ano);
         printf("Descricao: %s\n", p->descricao);
 
         // o for das partidas
-        for(int j = 0; j < p->quantidade_partidas; j++){
-            printf("  %s | %s | Valor: R$", p->partidas[j].codigo_conta, p->partidas[j].tipo);  
-            conta_imprimir_dinheiro(p->partidas[j].valor_centavos);      
+        for (int j = 0; j < p->quantidade_partidas; j++) {
+            printf("  %s | %s | Valor: R$", p->partidas[j].codigo_conta,
+                   p->partidas[j].tipo);
+            conta_imprimir_dinheiro(p->partidas[j].valor_centavos);
         }
         printf("\n1 - Proxima pagina\n");
         printf("2 - Pagina anterior\n");
         printf("3 - Voltar ao menu\n");
-        printf("Escolha: ");    
+        printf("Escolha: ");
 
         scanf("%d", &escolha);
 
         switch (escolha) {
 
-            case 1:
-                if (p->prox != sentinela) {
-                    p = p->prox;
-                    num_lanc++;
-                    printf("passando...\n");
-                    auxiliares_delay(1000);
-                } else {
-                    printf("Voce ja esta na ultima pagina.\n");
-                    auxiliares_delay(1000);
-                }
-                break;
-
-            case 2:
-                if (p->ant != sentinela) {
-                    p = p->ant;
-                    num_lanc--;
-                    printf("voltando...\n");
-                    auxiliares_delay(1000);
-                } else {
-                    printf("Voce ja esta na primeira pagina.\n");
-                    auxiliares_delay(1000);
-                }
-                break;
-
-            case 3:
-                printf("Voltando ao menu...");
+        case 1:
+            if (p->prox != sentinela) {
+                p = p->prox;
+                num_lanc++;
+                printf("passando...\n");
                 auxiliares_delay(1000);
-                break;
+            } else {
+                printf("Voce ja esta na ultima pagina.\n");
+                auxiliares_delay(1000);
+            }
+            break;
 
-            default:
-                printf("Opcao invalida.\n");
+        case 2:
+            if (p->ant != sentinela) {
+                p = p->ant;
+                num_lanc--;
+                printf("voltando...\n");
+                auxiliares_delay(1000);
+            } else {
+                printf("Voce ja esta na primeira pagina.\n");
+                auxiliares_delay(1000);
+            }
+            break;
+
+        case 3:
+            printf("Voltando ao menu...");
+            auxiliares_delay(1000);
+            break;
+
+        default:
+            printf("Opcao invalida.\n");
         }
     }
 }
 
-void lancamentos_liberar(Lancamento *sentinela){
-    if (sentinela == NULL) return;
+void lancamentos_liberar(Lancamento *sentinela)
+{
+    if (sentinela == NULL)
+        return;
     Lancamento *p = sentinela->prox;
-    while (p != sentinela){
+    while (p != sentinela) {
         Lancamento *temp = p->prox;
         free(p->partidas);
         free(p);
@@ -324,4 +325,3 @@ void lancamentos_liberar(Lancamento *sentinela){
     }
     free(sentinela);
 }
-

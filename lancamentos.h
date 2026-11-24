@@ -1,7 +1,7 @@
 #ifndef LANCAMENTOS_H
 #define LANCAMENTOS_H
-#include "partidas.h"
 #include "conta.h"
+#include "partidas.h"
 
 typedef struct Lancamento {
     struct Lancamento *prox;

@@ -1,8 +1,8 @@
 #include "conta.h"
-#include "auxiliares.h"
-#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include "auxiliares.h"
 
 typedef struct {
     int saldo_inteiro;
@@ -12,18 +12,19 @@ typedef struct {
     char tipo[20];
 } Conta;
 
-typedef struct Conta_geral{
+typedef struct Conta_geral {
     Conta *v_contas;
     int num_de_contas;
     int capacidade;
-}Conta_geral;
+} Conta_geral;
 
-
-Conta_geral *contas_criar(void){
+Conta_geral *contas_criar(void)
+{
     Conta_geral *conta_origem = malloc(sizeof(Conta_geral));
-    if (conta_origem == NULL) return NULL;
+    if (conta_origem == NULL)
+        return NULL;
 
-    conta_origem->capacidade = 20;      
+    conta_origem->capacidade = 20;
     conta_origem->num_de_contas = 0;
     conta_origem->v_contas = malloc(conta_origem->capacidade * sizeof(Conta));
     if (conta_origem->v_contas == NULL) {
@@ -34,39 +35,43 @@ Conta_geral *contas_criar(void){
     return conta_origem;
 }
 
-int Conta_quantidade(Conta_geral *conta_origem){
+int Conta_quantidade(Conta_geral *conta_origem)
+{
     return conta_origem->num_de_contas;
 }
-Conta *Conta_vetor(Conta_geral *conta_origem){
-    return conta_origem->v_contas;
-}
-static int conta_igual(char codigo[],const Conta v[],int n){
-    for(int i = 0;i<n ; i++){
-    if(strcmp(codigo,v[i].codigo) == 0 )
-        return 1 ;
-    } 
-    return 0 ;
+Conta *Conta_vetor(Conta_geral *conta_origem) { return conta_origem->v_contas; }
+static int conta_igual(char codigo[], const Conta v[], int n)
+{
+    for (int i = 0; i < n; i++) {
+        if (strcmp(codigo, v[i].codigo) == 0)
+            return 1;
+    }
+    return 0;
 }
 
-int conta_tem_filhos(char codigo[], const Conta_geral *conta_origem){
+int conta_tem_filhos(char codigo[], const Conta_geral *conta_origem)
+{
     int tamanho = strlen(codigo);
-    for (int i = 0; i < conta_origem->num_de_contas; i++){
-        if (strlen(conta_origem->v_contas[i].codigo) > (size_t)tamanho && 
-        strncmp(codigo, conta_origem->v_contas[i].codigo, tamanho) == 0 && 
-        conta_origem->v_contas[i].codigo[tamanho] == '.'){
+    for (int i = 0; i < conta_origem->num_de_contas; i++) {
+        if (strlen(conta_origem->v_contas[i].codigo) > (size_t)tamanho &&
+            strncmp(codigo, conta_origem->v_contas[i].codigo, tamanho) == 0 &&
+            conta_origem->v_contas[i].codigo[tamanho] == '.') {
             return 1;
         }
     }
     return 0;
 }
 
-const char *conta_obter_nome(const Conta_geral *conta_origem, char codigo[]){
+const char *conta_obter_nome(const Conta_geral *conta_origem, char codigo[])
+{
     int pos = conta_encontrar(codigo, conta_origem);
-    if (pos == -1) return NULL;
+    if (pos == -1)
+        return NULL;
     return conta_origem->v_contas[pos].nome;
 }
 
-static int conta_converter_valor_centavos(const char *texto, long long *resultado)
+static int conta_converter_valor_centavos(const char *texto,
+                                          long long *resultado)
 {
     long long reais = 0;
     int centavos = 0;
@@ -74,7 +79,6 @@ static int conta_converter_valor_centavos(const char *texto, long long *resultad
     int arredondar = 0;
     int digitos = 0;
     int i = 0;
-
 
     if (texto == NULL || resultado == NULL) {
         return 0;
@@ -90,7 +94,7 @@ static int conta_converter_valor_centavos(const char *texto, long long *resultad
         i++;
     }
 
-    if (texto[i] == '.' || texto[i] == ','  ) {
+    if (texto[i] == '.' || texto[i] == ',') {
         i++;
 
         while (texto[i] >= '0' && texto[i] <= '9') {
@@ -126,13 +130,13 @@ long long conta_ler_valor_centavos(void)
     char texto[100];
     long long centavos;
 
-    while (1){
+    while (1) {
         printf("Digite o valor (use ponto nos centavos): ");
-        
+
         if (scanf("%99s", texto) != 1)
             return 0;
 
-        if (conta_converter_valor_centavos(texto, &centavos) && centavos > 0){
+        if (conta_converter_valor_centavos(texto, &centavos) && centavos > 0) {
             return centavos;
         }
 
@@ -140,7 +144,9 @@ long long conta_ler_valor_centavos(void)
     }
 }
 
-int conta_atualizar_saldo(Conta_geral *conta_origem,char codigo[], long long valor_centavos, int origem, char tipo_lancamento[8])
+int conta_atualizar_saldo(Conta_geral *conta_origem, char codigo[],
+                          long long valor_centavos, int origem,
+                          char tipo_lancamento[8])
 {
     int pos = conta_encontrar(codigo, conta_origem);
     if (pos == -1 || tipo_lancamento == NULL || valor_centavos <= 0) {
@@ -148,23 +154,17 @@ int conta_atualizar_saldo(Conta_geral *conta_origem,char codigo[], long long val
     }
     Conta *conta = &conta_origem->v_contas[pos];
 
-    if (conta == NULL || tipo_lancamento == NULL ||
-        valor_centavos <= 0)
-    {
+    if (conta == NULL || tipo_lancamento == NULL || valor_centavos <= 0) {
         return 0;
     }
 
+    long long total =
+        (long long)conta->saldo_inteiro * 100 + conta->saldo_centavos;
 
-    long long total = (long long)conta->saldo_inteiro * 100
-                      + conta->saldo_centavos;
-
-    if (origem == 1)
-    {
+    if (origem == 1) {
         total -= valor_centavos;
         strcpy(tipo_lancamento, "Debito");
-    }
-    else
-    {
+    } else {
         total += valor_centavos;
         strcpy(tipo_lancamento, "Credito");
     }
@@ -181,77 +181,85 @@ void conta_imprimir_dinheiro(long long valor_centavos)
         printf("-");
         valor_centavos = -valor_centavos;
     }
-    printf("%lld,%02lld\n",
-           valor_centavos / 100,
-           valor_centavos % 100);
+    printf("%lld,%02lld\n", valor_centavos / 100, valor_centavos % 100);
 }
 
-int conta_encontrar(char codigo[],const Conta_geral *conta_origem){
-    for (int i = 0; i < conta_origem->num_de_contas; i++){
-        if(strcmp(codigo, conta_origem->v_contas[i].codigo) == 0){
+int conta_encontrar(char codigo[], const Conta_geral *conta_origem)
+{
+    for (int i = 0; i < conta_origem->num_de_contas; i++) {
+        if (strcmp(codigo, conta_origem->v_contas[i].codigo) == 0) {
             return i;
         }
     }
     return -1;
 }
 
-static int conta_pai(char codigo[],const Conta v_conta[],int n){
+static int conta_pai(char codigo[], const Conta v_conta[], int n)
+{
     // vai ler quantos caracteres tem
     int Tam_cod = strlen(codigo);
 
     char copia_cod[20];
     // se o tamanho for menor que 3 nao tem ja que precisa ser 1.1
-    if(Tam_cod< 3){
+    if (Tam_cod < 3) {
         return 0;
     }
 
-    strcpy(copia_cod,codigo);
-        int ultimo_ponto = Tam_cod - 2;
-        copia_cod[ultimo_ponto] = '\0';
-        if(conta_igual(copia_cod,v_conta,n) == 1 ){
+    strcpy(copia_cod, codigo);
+    int ultimo_ponto = Tam_cod - 2;
+    copia_cod[ultimo_ponto] = '\0';
+    if (conta_igual(copia_cod, v_conta, n) == 1) {
+        return 0;
+    }
+    return 1;
+}
+
+static int conta_verificar_tipo(char *tipo)
+{
+    char *v[5] = {"Ativo", "Passivo", "Receita", "Despesa",
+                  "Patrimonio liquido"};
+    for (int i = 0; i < 5; i++) {
+        if (strcmp(tipo, v[i]) == 0) {
             return 0;
         }
+    }
     return 1;
 }
 
-static int conta_verificar_tipo(char* tipo){
-    char* v[5] = {"Ativo","Passivo","Receita","Despesa","Patrimonio liquido"};
-    for(int i = 0; i < 5 ; i++){
-    if(strcmp(tipo,v[i])== 0){
-        return 0;
-    }}
-    return 1;
-}
-
-static int conta_verificar_codigo(char* codigo){
-    for(int i = 0;codigo[i]!= '\0';i++){
-        if(codigo[i]>64){
+static int conta_verificar_codigo(char *codigo)
+{
+    for (int i = 0; codigo[i] != '\0'; i++) {
+        if (codigo[i] > 64) {
             return 1;
         }
     }
-        return 0;
+    return 0;
 }
 
-static int conta_ordenar(const void *a, const void *b) {
+static int conta_ordenar(const void *a, const void *b)
+{
     const Conta *contaA = a;
     const Conta *contaB = b;
 
     return strcmp(contaA->codigo, contaB->codigo);
 }
 
-// static void conta_corrigir_saldo (Conta *v_contas,int num_contas,int posicao,char *cod_conta,long long *saldo_real,long long *saldo_centavos){
-//     /*Função que vai corrigir o saldo das contas pais e caso seja uma conta filho nao faz nada*/
+// static void conta_corrigir_saldo (Conta *v_contas,int num_contas,int
+// posicao,char *cod_conta,long long *saldo_real,long long *saldo_centavos){
+//     /*Função que vai corrigir o saldo das contas pais e caso seja uma conta
+//     filho nao faz nada*/
 
 //     int tamanho_pai = strlen(cod_conta);
-//     /*variaveis "locais" vão ser iguais ao saldo da conta para eu alterar apenas essas variaveis e não o saldo original*/
-//     *saldo_real = v_contas[posicao].saldo_inteiro;
-//     *saldo_centavos = v_contas[posicao].saldo_centavos;
-//     for(int i = 0;i < num_contas;i++){
+//     /*variaveis "locais" vão ser iguais ao saldo da conta para eu alterar
+//     apenas essas variaveis e não o saldo original*/ *saldo_real =
+//     v_contas[posicao].saldo_inteiro; *saldo_centavos =
+//     v_contas[posicao].saldo_centavos; for(int i = 0;i < num_contas;i++){
 //         if(i == posicao){
 //             continue;
 //         }
 //     char conta_dependete = v_contas[i].codigo[tamanho_pai];
-//     if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0 &&  conta_dependete =='.'){
+//     if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0 &&
+//     conta_dependete =='.'){
 //             *saldo_real += v_contas[i].saldo_inteiro;
 //             *saldo_centavos += v_contas[i].saldo_centavos;
 //         }
@@ -261,69 +269,73 @@ static int conta_ordenar(const void *a, const void *b) {
 //     /*caso tenha estouro d centavos*/
 // }
 
-   void conta_geral_liberar(Conta_geral *conta_origem){
-       if (conta_origem == NULL) return;
-       free(conta_origem->v_contas);
-       free(conta_origem);
-   }
+void conta_geral_liberar(Conta_geral *conta_origem)
+{
+    if (conta_origem == NULL)
+        return;
+    free(conta_origem->v_contas);
+    free(conta_origem);
+}
 
-void conta_cadastrar(Conta_geral *conta_origem){
+void conta_cadastrar(Conta_geral *conta_origem)
+{
     char codigo[20];
     char nome[50];
     char tipo[20];
     char texto_saldo[100];
     long long saldo_total = 0.0;
-    conta_origem->v_contas = auxiliares_realocar_memoria(&conta_origem->capacidade,
-        &conta_origem->num_de_contas, conta_origem->v_contas, sizeof(Conta));
-   int n = conta_origem->num_de_contas;
-   Conta *v_contas = conta_origem->v_contas;
-    
+    conta_origem->v_contas = auxiliares_realocar_memoria(
+        &conta_origem->capacidade, &conta_origem->num_de_contas,
+        conta_origem->v_contas, sizeof(Conta));
+    int n = conta_origem->num_de_contas;
+    Conta *v_contas = conta_origem->v_contas;
 
     printf("----------- Cadastrando nova conta -----------\n");
     printf("Digite o codigo da conta\n");
     printf("Ex: '1.1.1'\n");
     scanf("%19s", codigo);
-    int erro_igual = conta_igual(codigo,v_contas,n );
-    int erro_pai = conta_pai(codigo,v_contas,n);
+    int erro_igual = conta_igual(codigo, v_contas, n);
+    int erro_pai = conta_pai(codigo, v_contas, n);
     int erro_letra = conta_verificar_codigo(codigo);
-    while (erro_igual != 0 || erro_pai != 0 || erro_letra != 0)
-    {   
-        if(erro_letra == 1){
+    while (erro_igual != 0 || erro_pai != 0 || erro_letra != 0) {
+        if (erro_letra == 1) {
             printf("Esse codigo e invalido siga o exemplo acima\n");
-    }
-        else if(erro_igual == 1){
+        } else if (erro_igual == 1) {
             printf("Esse codigo ja foi cadastrado,tente outro:\n");
-    }   else if(erro_pai == 1){
+        } else if (erro_pai == 1) {
             printf("O codigo pai nao existe tente outro codigo: \n");
-    } 
-        scanf("%19s",codigo);
-        erro_igual = conta_igual(codigo,v_contas,n );
-        erro_pai = conta_pai(codigo,v_contas,n);
+        }
+        scanf("%19s", codigo);
+        erro_igual = conta_igual(codigo, v_contas, n);
+        erro_pai = conta_pai(codigo, v_contas, n);
         erro_letra = conta_verificar_codigo(codigo);
     }
     printf("Digite o nome da conta\n");
     printf("Ex: 'Nubank'\n");
     scanf(" %49[^\n]", nome);
     printf("Digite o tipo da conta\n");
-    printf("Opcoes disponiveis: Ativo | Passivo | Receita | Despesa | Patrimonio liquido \n");
+    printf("Opcoes disponiveis: Ativo | Passivo | Receita | Despesa | "
+           "Patrimonio liquido \n");
     int c;
-    while ((c = getchar()) != '\n' && c != EOF); /*Limpa buffer porque o fgets tava dando invalido logo de primeira*/
-    fgets(tipo,20,stdin);
-    tipo[strcspn(tipo,"\n")] = '\0';
-    int erro_tipo = conta_verificar_tipo(tipo); 
-    while(erro_tipo != 0){
+    while ((c = getchar()) != '\n' && c != EOF)
+        ; /*Limpa buffer porque o fgets tava dando invalido logo de primeira*/
+    fgets(tipo, 20, stdin);
+    tipo[strcspn(tipo, "\n")] = '\0';
+    int erro_tipo = conta_verificar_tipo(tipo);
+    while (erro_tipo != 0) {
         printf("Tipo Invalido tente novamente com uma das opcoes acima:\n");
-        fgets(tipo,20,stdin);
-        tipo[strcspn(tipo,"\n")] = '\0';
+        fgets(tipo, 20, stdin);
+        tipo[strcspn(tipo, "\n")] = '\0';
         erro_tipo = conta_verificar_tipo(tipo);
     }
 
-    printf("Informe o saldo inicial da conta (use ponto nos centavos, ex: 100.50):");
+    printf("Informe o saldo inicial da conta (use ponto nos centavos, ex: "
+           "100.50):");
     while (1) {
         int negativo = 0;
         const char *p;
 
-        if (scanf("%99s", texto_saldo) != 1) {   /* fim da entrada */
+        if (scanf("%99s", texto_saldo) != 1) { /* fim da entrada */
             return;
         }
         p = texto_saldo;
@@ -342,101 +354,110 @@ void conta_cadastrar(Conta_geral *conta_origem){
 
     printf("------------- Conta Cadastrada com sucesso ---------\n");
 
-    strcpy((conta_origem->v_contas)[n].codigo,codigo);
-    strcpy((conta_origem->v_contas)[n].nome,nome);
-    strcpy((conta_origem->v_contas)[n].tipo,tipo);
+    strcpy((conta_origem->v_contas)[n].codigo, codigo);
+    strcpy((conta_origem->v_contas)[n].nome, nome);
+    strcpy((conta_origem->v_contas)[n].tipo, tipo);
     (conta_origem->v_contas)[n].saldo_inteiro = (int)(saldo_total / 100);
     (conta_origem->v_contas)[n].saldo_centavos = saldo_total % 100;
     (conta_origem->num_de_contas)++;
 }
 
-void conta_listar(Conta_geral *conta_origem){
-    qsort(conta_origem->v_contas,conta_origem->num_de_contas,sizeof(Conta),conta_ordenar);
-    for(int i = 0;i<conta_origem->num_de_contas;i++){
-        printf("%s %s %s\n",conta_origem->v_contas[i].tipo,conta_origem->v_contas[i].codigo,conta_origem->v_contas[i].nome);
+void conta_listar(Conta_geral *conta_origem)
+{
+    qsort(conta_origem->v_contas, conta_origem->num_de_contas, sizeof(Conta),
+          conta_ordenar);
+    for (int i = 0; i < conta_origem->num_de_contas; i++) {
+        printf("%s %s %s\n", conta_origem->v_contas[i].tipo,
+               conta_origem->v_contas[i].codigo,
+               conta_origem->v_contas[i].nome);
     }
 }
-static int conta_eh_filha(char* mae, Conta filha){
+static int conta_eh_filha(char *mae, Conta filha)
+{
     // se o começo for igual a da mae e filha
-    char quebra='.';
-    int tamanho=strlen(mae);
-    char * resto_filha;
+    char quebra = '.';
+    int tamanho = strlen(mae);
+    char *resto_filha;
 
-      // se o começo da filha é igual a da mae
-    if(strncmp(mae,filha.codigo,tamanho)==0){
-        resto_filha=filha.codigo+tamanho+1;
-      // se o codigo tem um ponto depois da mae e se nao tem outro ponto depois do degrau do filho
-        if  (filha.codigo[tamanho]==quebra && strchr(resto_filha,quebra)== NULL){
-                return 1;
-    }}
+    // se o começo da filha é igual a da mae
+    if (strncmp(mae, filha.codigo, tamanho) == 0) {
+        resto_filha = filha.codigo + tamanho + 1;
+        // se o codigo tem um ponto depois da mae e se nao tem outro ponto
+        // depois do degrau do filho
+        if (filha.codigo[tamanho] == quebra &&
+            strchr(resto_filha, quebra) == NULL) {
+            return 1;
+        }
+    }
     return 0;
-} 
+}
 
 /// /
-/// 
- static long conta_saldo_hierarquico(const Conta_geral *conta_origem,char *codigo_fornecido){
+///
+static long conta_saldo_hierarquico(const Conta_geral *conta_origem,
+                                    char *codigo_fornecido)
+{
     // o indice da mae
 
-    int ind_mae=conta_encontrar(codigo_fornecido,conta_origem);
-    Conta *cofre_contas=conta_origem->v_contas;
-    Conta mae= cofre_contas[ind_mae];
+    int ind_mae = conta_encontrar(codigo_fornecido, conta_origem);
+    Conta *cofre_contas = conta_origem->v_contas;
+    Conta mae = cofre_contas[ind_mae];
     long long saldo_filha;
-    long long saldo_total= mae.saldo_inteiro*100 + mae.saldo_centavos;
-    
-    
-     // controlar o for
-    int qnt_contas= conta_origem->num_de_contas;
+    long long saldo_total = mae.saldo_inteiro * 100 + mae.saldo_centavos;
+
+    // controlar o for
+    int qnt_contas = conta_origem->num_de_contas;
     // se a conta  tiver filhos
-    if(conta_tem_filhos(codigo_fornecido,conta_origem)){
+    if (conta_tem_filhos(codigo_fornecido, conta_origem)) {
         // ele responsavel por verificar cada conta
-       
-        for(int i=0;i<qnt_contas;i++){
+
+        for (int i = 0; i < qnt_contas; i++) {
             // tem filha , a primeira conta do vetor é filha, se sim
-            if(conta_eh_filha(codigo_fornecido,cofre_contas[i])){
+            if (conta_eh_filha(codigo_fornecido, cofre_contas[i])) {
                 // guardando o da filha
-                saldo_filha=conta_saldo_hierarquico(conta_origem,cofre_contas[i].codigo);
+                saldo_filha = conta_saldo_hierarquico(conta_origem,
+                                                      cofre_contas[i].codigo);
                 // saldo da mae + fiha
-                 saldo_total+= saldo_filha;
-            // se ela no for minha filha, pula pro proximo
+                saldo_total += saldo_filha;
+                // se ela no for minha filha, pula pro proximo
             }
-    } }return saldo_total;}
-   
- 
+        }
+    }
+    return saldo_total;
+}
 
+void conta_saldo(Conta_geral *conta_origem)
+{
 
-
-void conta_saldo(Conta_geral *conta_origem){
-
-    char parar[2]="0";
+    char parar[2] = "0";
     char cod_conta[20];
-    const int nao_existe= -1 ;
-
+    const int nao_existe = -1;
 
     printf("Digite o numero da conta: ");
-    scanf("%19s",cod_conta);
+    scanf("%19s", cod_conta);
 
     // conta_encontrar ja é uma funcao auxiliar la encima, e retorna o indice
-    int indcont = conta_encontrar(cod_conta,conta_origem);
+    int indcont = conta_encontrar(cod_conta, conta_origem);
 
     // enquanto a conta digitada nao existir
-    while( indcont == nao_existe)
-    {
+    while (indcont == nao_existe) {
         printf("Conta não existente\n");
-        printf("Digite o número da conta ou digite 0 para voltar para ao menu principal\n");
-        scanf("%19s",cod_conta);
+        printf("Digite o número da conta ou digite 0 para voltar para ao menu "
+               "principal\n");
+        scanf("%19s", cod_conta);
 
         // volta para o menu
-        if(strcmp(cod_conta,parar) ==0){
+        if (strcmp(cod_conta, parar) == 0) {
             return;
         }
         // verficacao
-        indcont = conta_encontrar(cod_conta,conta_origem);
-
+        indcont = conta_encontrar(cod_conta, conta_origem);
     }
-    /*variaveis locais que vão receber o valor da conta pra não precisar alterar o saldo original da conta*/
-    long long total=conta_saldo_hierarquico(conta_origem,cod_conta);
-    
-    conta_imprimir_dinheiro(total);
-    printf("\n------------------------------------------------------------------"); 
+    /*variaveis locais que vão receber o valor da conta pra não precisar alterar
+     * o saldo original da conta*/
+    long long total = conta_saldo_hierarquico(conta_origem, cod_conta);
 
+    conta_imprimir_dinheiro(total);
+    printf(
+        "\n------------------------------------------------------------------");
 }

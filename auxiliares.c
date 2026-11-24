@@ -3,41 +3,40 @@
 #include <stdlib.h>
 #include <time.h>
 
-
-void auxiliares_delay(int milissegundos) {
+void auxiliares_delay(int milissegundos)
+{
     clock_t inicio = clock();
-    while (clock() < inicio + (milissegundos * (CLOCKS_PER_SEC / 1000)));
+    while (clock() < inicio + (milissegundos * (CLOCKS_PER_SEC / 1000)))
+        ;
 }
 
-void *auxiliares_realocar_memoria(int *capacidade, int*qnt,void * endereco_antigo,size_t tipo) {
+void *auxiliares_realocar_memoria(int *capacidade, int *qnt,
+                                  void *endereco_antigo, size_t tipo)
+{
     void *enderecotemp;
 
+    if (*capacidade == *qnt) {
+        // dobrar a capacidade
+        *capacidade *= 2;
+        enderecotemp = realloc(endereco_antigo, *capacidade * tipo);
 
-    if(*capacidade == *qnt){
-        //dobrar a capacidade
-        *capacidade*=2;
-        enderecotemp=realloc(endereco_antigo,*capacidade*tipo);
-
-        if(enderecotemp==NULL){
-        printf("Problemas no gerencimanento de memoria");
-        return endereco_antigo;
+        if (enderecotemp == NULL) {
+            printf("Problemas no gerencimanento de memoria");
+            return endereco_antigo;
         }
         return enderecotemp;
-
     }
 
     return endereco_antigo;
 }
 
-
 int auxiliares_eh_bissexto(int ano)
 {
-    if ((ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0){
+    if ((ano % 4 == 0 && ano % 100 != 0) || ano % 400 == 0) {
         return 1;
     }
 
     return 0;
-
 }
 
 int auxiliares_verificar_data(int dia, int mes, int ano)

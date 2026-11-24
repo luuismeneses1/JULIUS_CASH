@@ -1,40 +1,57 @@
-#include "menu.h"
-#include "conta.h"
-#include "lancamentos.h"
-#include "menu_lancamentos.h"
-#include "saida.h"
-#include "extrato.h"
-#include "historico.h"
 #include <stdio.h>
 #include <stdlib.h>
+
 #include "auxiliares.h"
+#include "conta.h"
+#include "extrato.h"
+#include "historico.h"
+#include "lancamentos.h"
+#include "menu.h"
+#include "menu_lancamentos.h"
+#include "saida.h"
 
-void casos(int opc, Conta_geral *conta_origem,Lancamento *sentinela, Historico *historico){
-    switch (opc){
-        case 1: conta_cadastrar(conta_origem);break;
-        case 2: { if (Conta_quantidade(conta_origem) < 2) {
-                    printf("Cadastre pelo menos duas contas primeiro.\n");
-                    auxiliares_delay(1500);
-                    break;
-                }
-                menu_lancamentos_iniciar(conta_origem,sentinela, historico);
-                break;
-            }
-        case 3: conta_listar(conta_origem);break;
-        case 4: conta_saldo(conta_origem);break;
-        case 5: Extrato(sentinela); break;
-        case 6: {printf("Saindo do programa...\n");
-                saida_liberacao(conta_origem,sentinela, historico);
-                break;}
-        default : printf("Opcao invalida\n");
-}}
+void casos(int opc, Conta_geral *conta_origem, Lancamento *sentinela,
+           Historico *historico)
+{
+    switch (opc) {
+    case 1:
+        conta_cadastrar(conta_origem);
+        break;
+    case 2: {
+        if (Conta_quantidade(conta_origem) < 2) {
+            printf("Cadastre pelo menos duas contas primeiro.\n");
+            auxiliares_delay(1500);
+            break;
+        }
+        menu_lancamentos_iniciar(conta_origem, sentinela, historico);
+        break;
+    }
+    case 3:
+        conta_listar(conta_origem);
+        break;
+    case 4:
+        conta_saldo(conta_origem);
+        break;
+    case 5:
+        Extrato(sentinela);
+        break;
+    case 6: {
+        printf("Saindo do programa...\n");
+        saida_liberacao(conta_origem, sentinela, historico);
+        break;
+    }
+    default:
+        printf("Opcao invalida\n");
+    }
+}
 
-int main(void){
+int main(void)
+{
     Conta_geral *conta_origem = contas_criar();
     Lancamento *sentinela = lancamentos_criar_sentinela();
     Historico *historico = historico_criar();
 
-    if (conta_origem == NULL || sentinela == NULL || historico == NULL ){
+    if (conta_origem == NULL || sentinela == NULL || historico == NULL) {
         saida_liberacao(conta_origem, sentinela, historico);
 
         printf("Erro de memória\n");
@@ -43,9 +60,10 @@ int main(void){
     }
 
     int caso_escolhido = 0;
-    while(caso_escolhido!=6){
-        menu_inicial(&caso_escolhido); // Chama o menu e recebe a opção selecionada
-        casos(caso_escolhido,conta_origem,sentinela, historico);
+    while (caso_escolhido != 6) {
+        menu_inicial(
+            &caso_escolhido); // Chama o menu e recebe a opção selecionada
+        casos(caso_escolhido, conta_origem, sentinela, historico);
         auxiliares_delay(1000);
     }
     return 0;
