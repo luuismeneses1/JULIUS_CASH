@@ -111,12 +111,113 @@ recompila apenas os módulos afetados.
 
 ## Lançamentos ordenados por data
 
-**Lista encadeada no lugar do vetor.** Antes os lançamentos ficavam num vetor, mas pra ordenar por data isso não compensa: pra encaixar um lançamento antigo, eu teria que empurrar todos os que vêm depois uma posição pra frente (com 10 lançamentos, mexer nos 10). Na lista encadeada eu só encaixo a célula nova e troco **dois ponteiros**. Por exemplo, pra entrar um lançamento entre o 2 e o 3: o novo passa a apontar pro 3, e o 2 passa a apontar pro novo. Ninguém é copiado nem muda de lugar. (Pra achar a posição a função ainda percorre a lista, o ganho é não ter que deslocar nada.)
 
-**Data em três inteiros + *data_total*.** Antes a data era texto (*char*), agora são três inteiros (dia, mês e ano) e um *data_total* = ano × 10000 + mês × 100 + dia (15/12/2026 vira 20261215). Assim, comparar datas vira comparar dois números, que achei bem mais simples do que fazer uma função de ordenação.
+**Lista duplamente encadeada no lugar do vetor.** Antes os lançamentos ficavam num vetor, mas pra ordenar por data isso não compensa: pra encaixar um lançamento antigo, eu teria que empurrar todos os que vêm depois uma posição pra frente (com 10 lançamentos, mexer nos 10). Na lista duplamente encadeada eu só encaixo a célula nova e ajusto os ponteiros de ligação (o anterior e o próximo de cada vizinho). Por exemplo, pra entrar um lançamento entre o 2 e o 3: o novo passa a apontar pro 3 como próximo e pro 2 como anterior, o 2 passa a apontar pro novo como próximo, e o 3 passa a apontar pro novo como anterior. Ninguém é copiado nem muda de lugar, e a lista continua ordenada por data. (Pra achar a posição a função ainda percorre a lista, o ganho é não ter que deslocar nada.)
 
-**Listar lançamentos.** Mudou pouco: como não é mais vetor, ele anda pela lista de célula em célula até chegar no *NULL*.
+**Data em três inteiros + data_total.** Antes a data era texto (char), agora são três inteiros (dia, mês e ano) e um *data_total* = ano × 10000 + mês × 100 + dia (15/12/2026 vira 20261215). Assim, comparar datas vira comparar dois números, que achei bem mais simples do que fazer uma função de ordenação.
+
+**Listar lançamentos.** Mudou pouco: como não é mais vetor, ele anda pela lista de célula em célula até chegar no NULL.
 
 **Delay no menu.** Coloquei uma função de delay no fim de cada volta do menu, pra dar tempo de ler o resultado antes do menu voltar.
 
-**Módulo de saída.** Criei o *saida.h* e o *saida.c*, com uma função só (*saida_liberacao*), chamada ao sair do programa. Ela libera o vetor de contas e, pra cada lançamento, as partidas e a célula. Deixei num módulo separado porque achei que fica mais organizado.
+**Módulo de saída.** Criei o `saida.h` e o `saida.c`, com uma função só (`saida_liberacao`), chamada ao sair do programa. Ela libera o vetor de contas e, pra cada lançamento, as partidas e a célula. Deixei num módulo separado porque achei que fica mais organizado.
+
+**TAD opaco.** Organizei o projeto no formato de TAD opaco: as *structs* foram para dentro dos arquivos *.c*, e no *.h* ficam apenas as declarações. Quem usa o módulo por fora acessa tudo só por funções, sem enxergar os campos. Uma das principais alterações foi criar uma struct de conta geral, que reúne a struct de contas, a quantidade de contas e o vetor de contas. Tudo isso fica definido dentro do *.c*, e o *.h* só expõe o tipo de forma opaca, para uso externo através das funções.
+
+## Modularização
+ 
+Desde a Fase 1 o projeto passou de 6 para 10 módulos, cada um com uma responsabilidade:
+ 
+1. auxiliares: realocação de memória, pausa (*delay*), ano bissexto e validação de data. Continua sem depender de nenhuma struct do projeto.
+2. menu: impressão do menu principal e leitura da opção escolhida.
+3. partidas: apenas um `.h`, com a struct `Partida` (não há funções só dela).
+4. conta: o TAD opaco `Conta_geral`, com as contas, os saldos, o cadastro, a listagem e a consulta de saldo.
+5. lancamentos: a struct `Lancamento`, a lista dupla circular com sentinela, a criação, a listagem e a aplicação e a reversão dos saldos.
+6. historico: o TAD opaco `Historico`, com as pilhas de desfazer e refazer.
+7. extrato: o menu e a consulta do extrato.
+8. menu_lancamentos: o submenu de lançamento (fazer, desfazer, refazer e voltar).
+9. saida: a liberação de toda a memória ao sair do programa.
+10. main: controla o laço do programa e chama os demais módulos.
+As dependências foram levantadas pelos `#include` de cada `.c` (com `gcc -MM`):
+ 
+- auxiliares, menu e partidas não dependem de nenhum módulo.
+- conta depende de auxiliares.
+- lancamentos depende de auxiliares, conta e partidas.
+- historico depende de conta, lancamentos e partidas.
+- extrato depende de auxiliares, conta, lancamentos e partidas.
+- menu_lancamentos depende de conta, lancamentos, historico e partidas.
+- saida depende de conta, lancamentos, historico e partidas.
+- main depende dos demais módulos de interface e de dados.
+Nenhum módulo de dados depende de um módulo de interface, e o grafo continua sem ciclos: o `historico` chama funções de `lancamentos` e de `conta`, mas `lancamentos` não conhece o `historico`.
+ 
+**`lancamentos_criar` devolve o lançamento criado.** A função devolve o ponteiro do lançamento que ficou na lista, ou `NULL` se o usuário cancelou ou se faltou memória, e quem a chama registra o lançamento no histórico. A alternativa seria passar o histórico como parâmetro e registrar dentro da própria função. Testamos essa opção e ela compila, mas faz `lancamentos` e `historico` dependerem um do outro. Também obrigaria todo chamador a fornecer um histórico, e os lançamentos agendados (Fase 2) e a importação de CSV (Fase 3) também criam lançamentos, nem sempre com a intenção de poder desfazê-los.
+ 
+**Submenu de lançamento em módulo próprio.** O submenu precisa conhecer o histórico para oferecer desfazer e refazer, e as regras de lançamento não devem depender dele. Por isso ele ficou no `menu_lancamentos`, seguindo a mesma ideia do menu principal e do extrato: a interface fica separada das regras de negócio.
+ 
+**Saldos reaproveitados em vez de duplicados.** A atualização dos saldos saiu de dentro de `lancamentos_criar` e virou `lancamento_aplicar_saldos`, que aplica ou reverte os saldos de um lançamento. Ela é usada na criação, no desfazer e no refazer, então a regra de como o saldo muda existe em um só lugar. Também criamos `lancamentos_desligar`, que tira um lançamento da lista sem liberar a memória dele.
+ 
+**TAD opaco.** `Conta_geral` e `Historico` são TADs opacos: a struct fica definida no `.c` e o `.h` só declara o tipo e as funções, então quem usa o módulo só enxerga o que as funções oferecem.
+ 
+Funções usadas só dentro de um módulo continuam `static`, todos os `.h` têm guardas de inclusão, e o Makefile lista as dependências de cada `.o`. O projeto compila com `-Wall -Wextra -std=c11` sem avisos. A modularização não altera o custo de execução das operações; o ganho está na compilação, porque editar um `.c` recompila só os módulos que dependem dele.
+ 
+## Desfazer e refazer
+ 
+**Duas pilhas em lista encadeada.** O histórico é um TAD opaco com duas pilhas: a de desfazer e a de refazer. Cada pilha é uma lista encadeada simples. Cada nó guarda o ponteiro do lançamento e o ponteiro do nó de baixo, e o `Historico` guarda só o topo de cada pilha. O histórico não copia o lançamento: ele guarda o endereço do que está na lista de lançamentos.
+ 
+Como funciona:
+ 
+1. Registrar uma inclusão: cria um nó, empilha na pilha de desfazer e esvazia a pilha de refazer. O refazer só é esvaziado depois de conseguir alocar o nó novo, para não perder o que dava para refazer se a alocação falhar.
+2. Desfazer: reverte os saldos do lançamento do topo, desliga o lançamento da lista e move o nó para a pilha de refazer.
+3. Refazer: reaplica os saldos, reinsere o lançamento na lista (na posição certa pela data) e move o nó de volta para a pilha de desfazer.
+Quem libera a memória:
+ 
+- Lançamentos que estão na lista, inclusive os que também estão na pilha de desfazer: `lancamentos_liberar`.
+- Lançamentos que estão na pilha de refazer, que já saíram da lista: o histórico, junto com as partidas deles.
+- Os nós das duas pilhas: o histórico.
+Ao sair, o programa libera o histórico, a lista e as contas, e testamos a saída com o AddressSanitizer, sem vazamento nem liberação dupla.
+ 
+**Por que pilha.** O enunciado pede que as operações sejam desfeitas em ordem inversa, ou seja, a última operação é a primeira a ser desfeita. É exatamente o comportamento de uma pilha. Duas pilhas resolvem também o refazer: o que sai de uma entra na outra.
+ 
+**Lista encadeada no lugar de vetor que dobra.** Nos dois casos empilhar e desempilhar são rápidos, mas o vetor só é O(1) no custo amortizado, porque de vez em quando copia tudo ao dobrar a capacidade. A lista não precisa controlar capacidade nem usar *realloc*, e se a alocação de um nó falhar, o que já estava empilhado não é afetado. O vetor gastaria menos memória por elemento, mas o histórico é pequeno, e a simplicidade e a segurança pesaram mais.
+ 
+**Copiar o estado inteiro a cada operação foi descartado.** Custaria O(n + m) de tempo e de memória por operação, com n contas e m lançamentos, o que é inviável com milhares de lançamentos.
+ 
+**Guardar o ponteiro do lançamento.** Se o histórico guardasse o código ou a data, precisaria procurar o lançamento na lista. Com o ponteiro, o nó é encontrado em O(1). Como a lista é dupla e tem sentinela, desligar um nó são duas atribuições, sem nenhum `if`.
+ 
+**Ordem dos passos.** No desfazer, os saldos são revertidos antes de desligar o lançamento: se a reversão falhar, a lista e o histórico continuam como estavam. No refazer, os saldos são reaplicados antes de reinserir, pelo mesmo motivo.
+ 
+**Buffer temporário na reversão.** A função que atualiza o saldo reescreve o tipo (Débito ou Crédito) que recebe. Se recebesse o tipo da própria partida, desfazer trocaria Débito por Crédito dentro do lançamento, e um refazer aplicaria o sentido contrário. Por isso `lancamento_aplicar_saldos` passa um buffer temporário.
+ 
+**Custo das operações.** Considerando n contas, p partidas no lançamento, m lançamentos na lista, k lançamentos na pilha de refazer e h nós no histórico:
+ 
+- Registrar uma inclusão: O(1) amortizado. Criar e empilhar o nó é O(1). Esvaziar a pilha de refazer custa O(k), mas cada lançamento só é liberado uma vez.
+- Desfazer: O(p · n). Reverter os saldos faz uma busca linear da conta, O(n), para cada uma das p partidas. Desligar da lista e mover o nó são O(1).
+- Refazer: O(p · n + m). Os saldos custam O(p · n), e reinserir em ordem percorre a lista até a posição, O(m) no pior caso.
+- Desfazer ou refazer com a pilha vazia: O(1), só confere se o topo é nulo.
+- Liberar o histórico: O(h). Libera cada nó, e na pilha de refazer também o lançamento e as partidas.
+**Limitações.**
+ 
+- Se a reversão dos saldos falhar no meio, os saldos das partidas já revertidas não são restaurados. Hoje as contas existem sempre que um lançamento é criado, então isso não ocorre na prática.
+- Desfazer e refazer devolvem `0` para duas causas (pilha vazia ou falha nos saldos), e o menu mostra a mesma mensagem nos dois casos.
+- Lançamentos de mesma data voltam à posição original depois de desfazer e refazer, porque a pilha desfaz na ordem inversa. Isso foi testado.
+
+
+## Consulta ao extrato por conta
+
+A consulta ao extrato foi criada em um módulo separado (`extrato.c`), para deixar essa parte do programa organizada e independente das funções de criação e gerenciamento dos lançamentos.
+
+**Consulta por conta.** A função `extrato_consultar_conta()` pede ao usuário o código da conta que deseja consultar e percorre a lista de lançamentos, procurando aqueles que possuem alguma partida relacionada à conta informada.
+
+Quando encontra um lançamento, o programa mostra sua data, descrição e todas as partidas envolvidas. Mesmo que o lançamento tenha outras contas além da pesquisada, todas são exibidas, pois fazem parte da mesma operação contábil.
+
+**Navegação entre lançamentos.** Cada lançamento encontrado é exibido individualmente, como uma página do extrato. Para isso, foram criadas funções que procuram o próximo e o anterior lançamento que contenham a conta pesquisada. Assim, o usuário consegue navegar pelo histórico sem passar por lançamentos que não tenham relação com a conta consultada.
+
+**Funções auxiliares.** As funções `lancamento_tem_conta()`, `proximo_lancamento_conta()` e `anterior_lancamento_conta()` foram criadas para verificar se uma conta está presente no lançamento e facilitar a navegação pelo extrato. Elas foram declaradas como `static` porque são utilizadas somente dentro de `extrato.c`. Já a função `Extrato()` fica disponível para os outros módulos, permitindo que o menu principal acesse essa funcionalidade.
+
+## Estrutura Lancamento em lancamentos.h
+
+**Estrutura pública em vez de TAD opaco.** A estrutura `Lancamento` foi definida diretamente em `lancamentos.h`, deixando seus campos acessíveis aos outros módulos do projeto.
+
+Fizemos essa escolha principalmente porque o módulo `extrato.c` precisa acessar informações dos lançamentos, como data, descrição e partidas. Se a estrutura ficasse escondida dentro de `lancamentos.c`, seria necessário criar funções para consultar cada uma dessas informações.
+
+Embora essa abordagem não siga completamente a ideia de um TAD opaco, consideramos que, neste projeto, deixar a estrutura pública facilitaria o desenvolvimento e a comunicação entre os módulos, evitando a criação de várias funções auxiliares apenas para acessar seus campos.

@@ -17,78 +17,155 @@ void Menu_Extrato(int *caso_escolhido_extrato){
     scanf("%d", caso_escolhido_extrato );
 }
 
+static int lancamento_tem_conta(const Lancamento *lancamento,
+                                const char *codigo_conta)
+{
+    for (int i = 0; i < lancamento->quantidade_partidas; i++) {
+        if (strcmp(lancamento->partidas[i].codigo_conta,
+                   codigo_conta) == 0) {
+            return 1;
+        }
+    }
 
-void extrato_consultar_conta(Lancamento *sentinela ){
+    return 0;
+}
+
+static Lancamento *proximo_lancamento_conta(
+    Lancamento *atual,
+    Lancamento *sentinela,
+    const char *codigo_conta)
+{
+    Lancamento *p = atual->prox;
+
+    while (p != sentinela) {
+        if (lancamento_tem_conta(p, codigo_conta)) {
+            return p;
+        }
+
+        p = p->prox;
+    }
+
+    return NULL;
+}
+
+static Lancamento *anterior_lancamento_conta(
+    Lancamento *atual,
+    Lancamento *sentinela,
+    const char *codigo_conta)
+{
+    Lancamento *p = atual->ant;
+
+    while (p != sentinela) {
+        if (lancamento_tem_conta(p, codigo_conta)) {
+            return p;
+        }
+
+        p = p->ant;
+    }
+
+    return NULL;
+}
+
+void extrato_consultar_conta(Lancamento *sentinela)
+{
     char conta_origem[20];
-    int encontrar_conta = 0;
-    printf("Digite a codigo da Conta Origem(ex: 1.1.2):");
-    scanf("%19s", conta_origem);
-    Lancamento *contas = sentinela->prox; 
-    while(contas != sentinela){
-        int pertence_conta = 0;
-        for(int i = 0; i < contas->quantidade_partidas; i++){
-            if(strcmp(contas->partidas[i].codigo_conta, conta_origem) == 0){
-                pertence_conta = 1;
-                break;
-            }
-        }
-        if (pertence_conta == 1){
-            int num_lanc = 1;
-            int escolha = 0;
-            while(escolha != 3){
-                encontrar_conta = 1;
-                printf("\n----- Lancamento encontrado -----\n\n");
-                printf("Data: %02d/%02d/%04d\n", contas->data_dia,contas->data_mes,contas->data_ano);
-                printf("Descricao: %s\n", contas->descricao);
 
-                for(int i = 0; i < contas->quantidade_partidas; i++){
-                    printf("Conta: %s | Tipo: %s | Valor: R$ ", contas->partidas[i].codigo_conta, contas->partidas[i].tipo);
-                    conta_imprimir_dinheiro(contas->partidas[i].valor_centavos);
-                }
-                printf("\n1 - Proxima pagina\n");
-                printf("2 - Pagina anterior\n");
-                printf("3 - Voltar ao menu\n");
-                printf("Escolha: ");    
-                scanf("%d", &escolha);
-                switch (escolha) {
-                        case 1:
-                            if (contas->prox != sentinela) {
-                                contas = contas->prox;
-                                num_lanc++;
-                                printf("passando...\n");
-                                auxiliares_delay(1000);
-                            } else {
-                                printf("Voce ja esta na ultima pagina.\n");
-                                auxiliares_delay(1000);
-                            }
-                            break;
+    printf("Digite o codigo da Conta Origem (ex: 1.1.2): ");
+    if (scanf("%19s", conta_origem) != 1) {
+            return;
+    }
 
-                        case 2:
-                            if (contas->ant != sentinela) {
-                                contas = contas->ant;
-                                num_lanc--;
-                                printf("voltando...\n");
-                                auxiliares_delay(1000);
-                            } else {
-                                printf("Voce ja esta na primeira pagina.\n");
-                            }
-                            break;
+    // Procura o primeiro lançamento da conta.
+    Lancamento *atual = sentinela->prox;
 
-                        case 3:
-                        printf("Voltando ao menu...");
-                            auxiliares_delay(1000);
-                            break;
+    while (atual != sentinela &&
+           !lancamento_tem_conta(atual, conta_origem)) {
+        atual = atual->prox;
+    }
 
-                        default:
-                            printf("Opcao invalida.\n");
-                    }
-                 }
-            }
-            contas = contas->prox; 
-        }
-    if (encontrar_conta == 0) {
+    // Verifica se encontrou algum lançamento.
+    if (atual == sentinela) {
         printf("\nNenhum lancamento encontrado para essa conta.\n");
         auxiliares_delay(1000);
+        return;
+    }
+
+    int escolha = 0;
+    int pagina = 1;
+
+    while (escolha != 3) {
+
+        printf("\n----- Lancamento encontrado -----\n");
+        printf("Pagina: %d\n", pagina);
+
+        printf("Data: %02d/%02d/%04d\n",
+               atual->data_dia,
+               atual->data_mes,
+               atual->data_ano);
+
+        printf("Descricao: %s\n", atual->descricao);
+
+        for (int i = 0; i < atual->quantidade_partidas; i++) {
+            printf("Conta: %s | Tipo: %s | Valor: R$ ",
+                   atual->partidas[i].codigo_conta,
+                   atual->partidas[i].tipo);
+
+            conta_imprimir_dinheiro(
+                atual->partidas[i].valor_centavos);
+        }
+
+        printf("\n1 - Proxima pagina\n");
+        printf("2 - Pagina anterior\n");
+        printf("3 - Voltar ao menu\n");
+        printf("Escolha: ");
+
+        if (scanf("%d", &escolha) != 1) {
+            printf("Entrada invalida.\n");
+            auxiliares_delay(1000);
+            return;
+        }
+
+        switch (escolha) {
+
+            case 1: {
+                Lancamento *proximo =
+                    proximo_lancamento_conta(
+                        atual, sentinela, conta_origem);
+
+                if (proximo != NULL) {
+                    atual = proximo;
+                    pagina++;
+                } else {
+                    printf("\nVoce ja esta na ultima pagina.\n");
+                    auxiliares_delay(1000);
+                }
+                break;
+            }
+
+            case 2: {
+                Lancamento *anterior =
+                    anterior_lancamento_conta(
+                        atual, sentinela, conta_origem);
+
+                if (anterior != NULL) {
+                    atual = anterior;
+                    pagina--;
+                } else {
+                    printf("\nVoce ja esta na primeira pagina.\n");
+                    auxiliares_delay(1000);
+                }
+                break;
+            }
+
+            case 3:
+                printf("\nVoltando ao menu...");
+                auxiliares_delay(1000);
+                break;
+
+            default:
+                printf("\nOpcao invalida.\n");
+                auxiliares_delay(1000);
+        }
     }
 }
 void Casos_Extrato(int opc, Lancamento *sentinela ){

@@ -298,11 +298,12 @@ void lancamentos_listar(Lancamento *sentinela){
                     auxiliares_delay(1000);
                 } else {
                     printf("Voce ja esta na primeira pagina.\n");
+                    auxiliares_delay(1000);
                 }
                 break;
 
             case 3:
-               printf("Voltando ao menu...");
+                printf("Voltando ao menu...");
                 auxiliares_delay(1000);
                 break;
 
