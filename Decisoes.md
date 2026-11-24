@@ -221,3 +221,15 @@ Quando encontra um lançamento, o programa mostra sua data, descrição e todas 
 Fizemos essa escolha principalmente porque o módulo `extrato.c` precisa acessar informações dos lançamentos, como data, descrição e partidas. Se a estrutura ficasse escondida dentro de `lancamentos.c`, seria necessário criar funções para consultar cada uma dessas informações.
 
 Embora essa abordagem não siga completamente a ideia de um TAD opaco, consideramos que, neste projeto, deixar a estrutura pública facilitaria o desenvolvimento e a comunicação entre os módulos, evitando a criação de várias funções auxiliares apenas para acessar seus campos.
+
+## Saldos hierárquicos com recursividade
+
+**Soma pelas filhas diretas.** O saldo de uma conta é o dela mais o de todas as subcontas, em qualquer profundidade. Para isso, `conta_saldo_hierarquico` chama a si mesma para cada filha direta e soma o que volta. Quando a conta não tem filhas, ela devolve só o próprio saldo, e esse é o caso-base. Não chamamos as netas porque o saldo da 1.1.1 já está dentro do da 1.1, e a conta 1 contaria o mesmo valor duas vezes. Se o código não existir, devolve 0.
+
+**Como saber quem é filha.** Mantivemos as contas no vetor e descobrimos a relação pelo código. A conta 1.1 é filha da 1 porque o código da 1 é o começo do dela, vem um ponto logo depois e não tem outro ponto no resto. Por isso a 10 não conta como filha da 1, e a 1.1.1 não conta como filha direta da 1. Guardar ponteiros para as filhas em cada conta deixaria a busca mais rápida, mas mudaria a struct que os outros módulos usam.
+
+**Centavos em `long long`.** O saldo é somado em centavos, num `long long`, e não em `float`, porque decimais em ponto flutuante acumulam erro de arredondamento. A conta usa `100LL` para a multiplicação já ser feita em `long long`.
+
+**Impressão com recuo.** `imprimir_saldo_hierarquico` ordena o vetor por código e chama `imprimir_arvore`, que também é recursiva: imprime a conta e repete o processo para cada filha direta. A função recebe um parâmetro `nivel`, que diz a profundidade da conta na impressão. A conta pedida pelo usuário é o nível 0, as filhas dela são o nível 1, as netas são o nível 2, e assim por diante. A cada chamada recursiva o nível aumenta em um, e o recuo é de dois espaços por nível, então a 1 sai sem recuo, a 1.1 com 2 espaços e a 1.1.1 com 4. Cada linha mostra o saldo próprio da conta, e o *Total* no final vem de `conta_saldo_hierarquico`.
+
+**Limites.** O `qsort` muda a ordem do vetor para o programa todo, como a listagem de contas já fazia. E `saldo_inteiro` continua `int`: só a soma e o retorno usam `long long`.

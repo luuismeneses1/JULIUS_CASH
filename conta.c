@@ -244,30 +244,6 @@ static int conta_ordenar(const void *a, const void *b)
     return strcmp(contaA->codigo, contaB->codigo);
 }
 
-// static void conta_corrigir_saldo (Conta *v_contas,int num_contas,int
-// posicao,char *cod_conta,long long *saldo_real,long long *saldo_centavos){
-//     /*Função que vai corrigir o saldo das contas pais e caso seja uma conta
-//     filho nao faz nada*/
-
-//     int tamanho_pai = strlen(cod_conta);
-//     /*variaveis "locais" vão ser iguais ao saldo da conta para eu alterar
-//     apenas essas variaveis e não o saldo original*/ *saldo_real =
-//     v_contas[posicao].saldo_inteiro; *saldo_centavos =
-//     v_contas[posicao].saldo_centavos; for(int i = 0;i < num_contas;i++){
-//         if(i == posicao){
-//             continue;
-//         }
-//     char conta_dependete = v_contas[i].codigo[tamanho_pai];
-//     if (strncmp(cod_conta, v_contas[i].codigo, tamanho_pai) == 0 &&
-//     conta_dependete =='.'){
-//             *saldo_real += v_contas[i].saldo_inteiro;
-//             *saldo_centavos += v_contas[i].saldo_centavos;
-//         }
-//     }
-//     *saldo_real += *saldo_centavos / 100;
-//     *saldo_centavos = *saldo_centavos % 100;
-//     /*caso tenha estouro d centavos*/
-// }
 
 void conta_geral_liberar(Conta_geral *conta_origem)
 {
@@ -400,10 +376,12 @@ static long conta_saldo_hierarquico(const Conta_geral *conta_origem,
     // o indice da mae
 
     int ind_mae = conta_encontrar(codigo_fornecido, conta_origem);
+    if (ind_mae == -1){
+     return 0;}
     Conta *cofre_contas = conta_origem->v_contas;
     Conta mae = cofre_contas[ind_mae];
     long long saldo_filha;
-    long long saldo_total = mae.saldo_inteiro * 100 + mae.saldo_centavos;
+    long long saldo_total = mae.saldo_inteiro * 100LL + mae.saldo_centavos;
 
     // controlar o for
     int qnt_contas = conta_origem->num_de_contas;
@@ -425,6 +403,58 @@ static long conta_saldo_hierarquico(const Conta_geral *conta_origem,
     }
     return saldo_total;
 }
+// o codigo que e vou passar e o nivel, sempre vai começar do nivel zero nivel
+// filha vai ser nivel 1 e a neta 2
+static void imprimir_arvore(const Conta_geral *conta_origem, char *codigo, int nivel)
+{
+    // onde a conta ta no vetor
+    int ind = conta_encontrar(codigo, conta_origem);
+    // se nao achou, nao imprime nada
+    if (ind == -1){
+     return;}
+
+    Conta *v = conta_origem->v_contas;
+
+    // 2 espacos por nivel + o codigo da conta
+    char linha[64];
+    snprintf(linha, sizeof(linha), "%*s%s", nivel * 2, "", codigo);
+
+    // imprime a conta, so o saldo dela
+    printf("%-24s %-20s R$ ", linha, v[ind].nome);
+    // indi da conta encontrada
+    conta_imprimir_dinheiro(v[ind].saldo_inteiro * 100LL + v[ind].saldo_centavos);
+
+    // procura as filhas
+    for (int i = 0; i < conta_origem->num_de_contas; i++) {
+        // se for filha direta, chama de novo com um nivel a mais
+        if (conta_eh_filha(codigo, v[i]))
+            imprimir_arvore(conta_origem, v[i].codigo, nivel + 1);
+    }
+}
+
+static void imprimir_saldo_hierarquico(Conta_geral *conta_origem,char *codigo_fornecido)
+{
+    // pra ordenar o vetor pra imprimir na ordem
+    qsort(conta_origem->v_contas, conta_origem->num_de_contas, sizeof(Conta),conta_ordenar);
+
+    // se a conta nao existe
+    if (conta_encontrar(codigo_fornecido, conta_origem) == -1) {
+        printf("Conta nao encontrada\n");
+        return;
+    }
+
+    printf("\n%-24s %-20s %s\n", "Codigo", "Conta", "Saldo");
+    printf("----------------------------------------\n");
+
+    // imprime a conta e as descendentes, comecando no nivel 0
+    imprimir_arvore(conta_origem, codigo_fornecido, 0);
+
+    // o total da mae somado com as descendentes
+    printf("----------------------------------------\n");
+    printf("%-24s %-20s R$ ", "Total", "");
+    conta_imprimir_dinheiro(conta_saldo_hierarquico(conta_origem, codigo_fornecido));
+}
+
 
 void conta_saldo(Conta_geral *conta_origem)
 {
@@ -453,11 +483,8 @@ void conta_saldo(Conta_geral *conta_origem)
         // verficacao
         indcont = conta_encontrar(cod_conta, conta_origem);
     }
-    /*variaveis locais que vão receber o valor da conta pra não precisar alterar
-     * o saldo original da conta*/
-    long long total = conta_saldo_hierarquico(conta_origem, cod_conta);
-
-    conta_imprimir_dinheiro(total);
+    // agora ele que é responsavel por printar
+    imprimir_saldo_hierarquico(conta_origem, cod_conta);
     printf(
         "\n------------------------------------------------------------------");
 }
