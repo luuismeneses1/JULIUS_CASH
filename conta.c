@@ -5,7 +5,7 @@
 #include "auxiliares.h"
 
 typedef struct {
-    int saldo_inteiro;
+    long long saldo_inteiro;
     long long saldo_centavos;
     char nome[50];
     char codigo[20];
@@ -169,7 +169,7 @@ int conta_atualizar_saldo(Conta_geral *conta_origem, char codigo[],
         strcpy(tipo_lancamento, "Credito");
     }
 
-    conta->saldo_inteiro = (int)(total / 100);
+    conta->saldo_inteiro = (total / 100);
     conta->saldo_centavos = total % 100;
 
     return 1;
@@ -259,7 +259,7 @@ void conta_cadastrar(Conta_geral *conta_origem)
     char nome[50];
     char tipo[20];
     char texto_saldo[100];
-    long long saldo_total = 0.0;
+    long long saldo_total = 0LL;
     conta_origem->v_contas = auxiliares_realocar_memoria(
         &conta_origem->capacidade, &conta_origem->num_de_contas,
         conta_origem->v_contas, sizeof(Conta));
@@ -333,7 +333,7 @@ void conta_cadastrar(Conta_geral *conta_origem)
     strcpy((conta_origem->v_contas)[n].codigo, codigo);
     strcpy((conta_origem->v_contas)[n].nome, nome);
     strcpy((conta_origem->v_contas)[n].tipo, tipo);
-    (conta_origem->v_contas)[n].saldo_inteiro = (int)(saldo_total / 100);
+    (conta_origem->v_contas)[n].saldo_inteiro = (saldo_total / 100);
     (conta_origem->v_contas)[n].saldo_centavos = saldo_total % 100;
     (conta_origem->num_de_contas)++;
 }

@@ -230,6 +230,8 @@ Embora essa abordagem não siga completamente a ideia de um TAD opaco, considera
 
 **Centavos em `long long`.** O saldo é somado em centavos, num `long long`, e não em `float`, porque decimais em ponto flutuante acumulam erro de arredondamento. A conta usa `100LL` para a multiplicação já ser feita em `long long`.
 
+**Campo `saldo_inteiro` em `long long`.** O campo `saldo_inteiro` da struct `Conta` guarda a parte em reais do saldo e passou de `int` para `long long`. Com `int`, um saldo acima de 2.147.483.647 reais seria cortado sem aviso na conversão feita ao cadastrar uma conta e ao atualizar o saldo em um lançamento. Tiramos os dois `(int)` que faziam esse corte. Só `conta.c` usa o campo, então nenhum outro módulo precisou mudar.
+
 **Impressão com recuo.** `imprimir_saldo_hierarquico` ordena o vetor por código e chama `imprimir_arvore`, que também é recursiva: imprime a conta e repete o processo para cada filha direta. A função recebe um parâmetro `nivel`, que diz a profundidade da conta na impressão. A conta pedida pelo usuário é o nível 0, as filhas dela são o nível 1, as netas são o nível 2, e assim por diante. A cada chamada recursiva o nível aumenta em um, e o recuo é de dois espaços por nível, então a 1 sai sem recuo, a 1.1 com 2 espaços e a 1.1.1 com 4. Cada linha mostra o saldo próprio da conta, e o *Total* no final vem de `conta_saldo_hierarquico`.
 
 **Limites.** O `qsort` muda a ordem do vetor para o programa todo, como a listagem de contas já fazia. E `saldo_inteiro` continua `int`: só a soma e o retorno usam `long long`.
