@@ -5,9 +5,17 @@
 
 void auxiliares_delay(int milissegundos)
 {
+    if (milissegundos <= 0) return;
+
+
     clock_t inicio = clock();
-    while (clock() < inicio + (milissegundos * (CLOCKS_PER_SEC / 1000)))
+
+    if (inicio == (clock_t)-1) return;
+    
+    double alvo = (double)inicio + ((double)milissegundos / 1000.0) * (double)CLOCKS_PER_SEC;
+    while ((double)clock() < alvo) {
         ;
+    }
 }
 
 void *auxiliares_realocar_memoria(int *capacidade, int *qnt,
