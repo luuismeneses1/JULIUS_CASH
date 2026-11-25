@@ -16,7 +16,8 @@ static void menu_lancamentos_submenu(int *lancamento_escolhido)
     printf("==================================================================="
            "=========================\n");
 
-    scanf("%d", lancamento_escolhido);
+    int r = scanf("%d", lancamento_escolhido);
+    auxiliares_verificar_letra(lancamento_escolhido, r);
 }
 
 static void menu_lancamentos_casos(int opc, Conta_geral *conta_origem,

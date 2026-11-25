@@ -15,7 +15,8 @@ void Menu_Extrato(int *caso_escolhido_extrato)
     printf("==================================================================="
            "=========================\n");
 
-    scanf("%d", caso_escolhido_extrato);
+    int r = scanf("%d", caso_escolhido_extrato);
+    auxiliares_verificar_letra(caso_escolhido_extrato, r);
 }
 
 static int lancamento_tem_conta(const Lancamento *lancamento,

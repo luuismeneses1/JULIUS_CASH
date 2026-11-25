@@ -1,4 +1,5 @@
 #include "menu.h"
+#include "auxiliares.h"
 #include <stdio.h>
 
 void menu_inicial(int *caso_escolhido)
@@ -20,5 +21,6 @@ void menu_inicial(int *caso_escolhido)
     printf("-------------------------------------------------------------------"
            "---------------------------\n");
 
-    scanf("%d", caso_escolhido);
+    int r = scanf("%d", caso_escolhido);
+    auxiliares_verificar_letra(caso_escolhido, r);
 }

@@ -7,5 +7,5 @@ void *auxiliares_realocar_memoria(int *capacidade, int *qnt,
 void auxiliares_delay(int milissegundos);
 int auxiliares_eh_bissexto(int ano);
 int auxiliares_verificar_data(int dia, int mes, int ano);
-
+void auxiliares_verificar_letra(int *valor, int resultado_scanf);
 #endif

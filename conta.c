@@ -39,7 +39,8 @@ int Conta_quantidade(Conta_geral *conta_origem)
 {
     return conta_origem->num_de_contas;
 }
-Conta *Conta_vetor(Conta_geral *conta_origem) { return conta_origem->v_contas; }
+
+
 static int conta_igual(char codigo[], const Conta v[], int n)
 {
     for (int i = 0; i < n; i++) {
@@ -196,18 +197,15 @@ int conta_encontrar(char codigo[], const Conta_geral *conta_origem)
 
 static int conta_pai(char codigo[], const Conta v_conta[], int n)
 {
-    // vai ler quantos caracteres tem
-    int Tam_cod = strlen(codigo);
-
     char copia_cod[20];
-    // se o tamanho for menor que 3 nao tem ja que precisa ser 1.1
-    if (Tam_cod < 3) {
+    strcpy(copia_cod, codigo);
+
+    char *ultimo_ponto = strrchr(copia_cod, '.');
+    if (ultimo_ponto == NULL) {
         return 0;
     }
 
-    strcpy(copia_cod, codigo);
-    int ultimo_ponto = Tam_cod - 2;
-    copia_cod[ultimo_ponto] = '\0';
+    *ultimo_ponto = '\0';
     if (conta_igual(copia_cod, v_conta, n) == 1) {
         return 0;
     }

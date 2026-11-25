@@ -18,20 +18,20 @@ void auxiliares_delay(int milissegundos)
     }
 }
 
-void *auxiliares_realocar_memoria(int *capacidade, int *qnt,
-                                  void *endereco_antigo, size_t tipo)
+void *auxiliares_realocar_memoria(int *capacidade, int *qnt,void *endereco_antigo, size_t tipo)
 {
     void *enderecotemp;
 
     if (*capacidade == *qnt) {
-        // dobrar a capacidade
-        *capacidade *= 2;
-        enderecotemp = realloc(endereco_antigo, *capacidade * tipo);
+        int nova_capacidade = (*capacidade) * 2;
+        enderecotemp = realloc(endereco_antigo, (size_t)nova_capacidade * tipo);
 
         if (enderecotemp == NULL) {
-            printf("Problemas no gerencimanento de memoria");
+            printf("Problemas no gerencimanento de memoria\n");
             return endereco_antigo;
         }
+
+        *capacidade = nova_capacidade;
         return enderecotemp;
     }
 
@@ -70,4 +70,20 @@ int auxiliares_verificar_data(int dia, int mes, int ano)
     }
 
     return 1;
+}
+void auxiliares_verificar_letra(int *valor, int resultado_scanf)
+{
+    int c;
+
+    if (valor == NULL) {
+        return;
+    }
+
+    while (resultado_scanf != 1) {
+        while ((c = getchar()) != '\n' && c != EOF) {
+            ;
+        }
+        printf("Entrada invalida. Digite um numero:\n");
+        resultado_scanf = scanf("%d", valor);
+    }
 }

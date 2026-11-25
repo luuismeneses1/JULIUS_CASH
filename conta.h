@@ -5,8 +5,6 @@ typedef struct Conta_geral Conta_geral;
 
 Conta_geral *contas_criar(void);
 
-void Conta_geral_liberar(Conta_geral *Conta_geral);
-
 int Conta_quantidade(Conta_geral *conta_geral);
 
 int conta_atualizar_saldo(Conta_geral *Conta_geral, char codigo[],

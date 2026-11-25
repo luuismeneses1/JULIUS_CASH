@@ -273,8 +273,8 @@ void lancamentos_listar(Lancamento *sentinela)
         printf("3 - Voltar ao menu\n");
         printf("Escolha: ");
 
-        scanf("%d", &escolha);
-
+        int r = scanf("%d", &escolha);
+        auxiliares_verificar_letra(&escolha, r);
         switch (escolha) {
 
         case 1:
