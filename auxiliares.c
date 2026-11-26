@@ -51,7 +51,10 @@ int auxiliares_verificar_data(int dia, int mes, int ano)
 {
     int dia_meses[13] = {0, 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     int limite;
-
+    
+    if (ano < 1 || ano > 9999) {
+        return 0;
+    }
     if (mes < 1 || mes > 12) {
         return 0;
     }

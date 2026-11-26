@@ -64,6 +64,7 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae, Lancamento *sentinela)
     long long total_debito = 0;
     long long total_credito = 0;
     int continuar = 1;
+    int data_valida = 0;
 
     printf("----------- Novo Lancamento -----------\n");
 
@@ -72,11 +73,33 @@ Lancamento *lancamentos_criar(Conta_geral *conta_mae, Lancamento *sentinela)
         printf("Erro de memoria");
         return NULL;
     }
+    while (!data_valida) {
+        printf("Digite a Data (DD/MM/AAAA): ");
+        int lidos = scanf("%d/%d/%d", &lancamento->data_dia,
+                            &lancamento->data_mes, &lancamento->data_ano);
 
-    printf("Digite a Data (DD/MM/AAAA):\n"); // Pegando A Data
-
-    scanf("%d/%d/%d", &lancamento->data_dia, &lancamento->data_mes,
-          &lancamento->data_ano);
+        if (lidos != 3) {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF) {
+                ;
+            }
+            printf("Formato invalido! Use DD/MM/AAAA.\n");
+            continue;
+        }
+        
+        int c; // Limpa qualquer lixo digitado apos o ano (ex: 10/10/2026abc),  o abc seria o lixo galera que fica no buffer 
+        while ((c = getchar()) != '\n' && c != EOF) {
+            ;
+        }
+        if (!auxiliares_verificar_data(lancamento->data_dia, lancamento->data_mes, lancamento->data_ano)) {
+            printf("Data inexistente (%02d/%02d/%04d). Tente novamente.\n", 
+                lancamento->data_dia, 
+                lancamento->data_mes, 
+                lancamento->data_ano);
+            } else {
+                data_valida = 1;
+            }
+        }
     lancamento->data_total =
         (lancamento->data_dia) + (lancamento->data_mes * 100) +
         (lancamento->data_ano *
