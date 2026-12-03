@@ -1,6 +1,6 @@
 CC = gcc
 CFLAGS = -Wall -Wextra -g -std=c11
-OBJ = main.o auxiliares.o conta.o lancamentos.o extrato.o menu.o saida.o menu_lancamentos.o historico.o
+OBJ = main.o auxiliares.o conta.o lancamentos.o extrato.o menu.o saida.o menu_lancamentos.o historico.o atributos.o
 
 JULIUS_CASH: $(OBJ)
 	$(CC) $(CFLAGS) $(OBJ) -o JULIUS_CASH
@@ -14,6 +14,7 @@ saida.o: saida.c saida.h conta.h lancamentos.h partidas.h historico.h
 extrato.o : extrato.c extrato.h lancamentos.h partidas.h conta.h auxiliares.h
 menu_lancamentos.o : menu_lancamentos.c menu_lancamentos.h conta.h lancamentos.h partidas.h historico.h auxiliares.h
 historico.o : historico.c historico.h lancamentos.h partidas.h conta.h
+atributos.o : atributos.c atributos.h
 
 clean:
 	rm -f $(OBJ) JULIUS_CASH
