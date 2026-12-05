@@ -486,3 +486,15 @@ void conta_saldo(Conta_geral *conta_origem)
     printf(
         "\n------------------------------------------------------------------");
 }
+
+int conta_salvar_contas(const Conta_geral *conta_origem,FILE *arq){
+   int num_contas_verf = fwrite(&conta_origem->num_de_contas,sizeof(int),1,arq);
+   if (num_contas_verf != 1){
+    return 0;
+   } 
+   int contas_verf = fwrite(conta_origem->v_contas,sizeof(Conta),conta_origem->num_de_contas,arq);
+   if(contas_verf != conta_origem->num_de_contas){
+    return 0;
+   }
+   return 1;
+}

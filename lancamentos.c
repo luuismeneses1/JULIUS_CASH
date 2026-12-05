@@ -348,3 +348,42 @@ void lancamentos_liberar(Lancamento *sentinela)
     }
     free(sentinela);
 }
+
+int lancamento_salvar(Lancamento *sentinela,FILE *arq){
+    int qnt_lanc = 0;
+    Lancamento *p = sentinela->prox;
+    while(p != sentinela)
+    {
+        qnt_lanc++;
+        p = p->prox;
+    }
+    if (fwrite(&qnt_lanc,sizeof(int),1,arq) != 1){
+        return 0;
+    }
+    p = sentinela->prox;
+
+    while(p != sentinela){
+
+        if (fwrite(&p->quantidade_partidas,sizeof(int),1,arq) != 1){
+        return 0;
+        }
+        if(fwrite(&p->data_dia,sizeof(int),1,arq) != 1){
+        return 0;
+        }
+        if(fwrite(&p->data_mes,sizeof(int),1,arq) != 1){
+        return 0;
+        }
+        if(fwrite(&p->data_ano,sizeof(int),1,arq) != 1){
+        return 0;
+        }
+        if(fwrite(p->partidas,sizeof(Partida),p->quantidade_partidas,arq) != p->quantidade_partidas){
+        return 0;
+        }
+        if(fwrite(p->descricao,sizeof(char)*100,1,arq) != 1){
+        return 0;
+        }
+        p = p->prox;
+    }
+
+    return 1;
+}

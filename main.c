@@ -9,11 +9,12 @@
 #include "menu.h"
 #include "menu_lancamentos.h"
 #include "saida.h"
+#include "persistencia.h"
 
-void casos(int opc, Conta_geral *conta_origem, Lancamento *sentinela,
+void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
            Historico *historico)
 {
-    switch (opc) {
+    switch (*opc) {
     case 1:
         conta_cadastrar(conta_origem);
         break;
@@ -36,9 +37,25 @@ void casos(int opc, Conta_geral *conta_origem, Lancamento *sentinela,
         Extrato(sentinela);
         break;
     case 6: {
-        printf("Saindo do programa...\n");
+    int sair = 1;   
+
+    if (persistencia_salvar_estado(conta_origem,sentinela) == 0) {
+        printf("Nao foi possivel salvar os dados.\n");
+        printf("Deseja sair mesmo assim?\n");
+        printf("1 - Sim\n");
+        printf("0 - Nao\n");
+        scanf("%d", &sair);
+    }
+
+    if (sair == 1) {
+        printf("saindo do programa...\n");
         saida_liberacao(conta_origem, sentinela, historico);
-        break;
+       
+    }
+     else {
+    *opc = 0;   
+    }
+    break;
     }
     default:
         printf("Opcao invalida\n");
@@ -63,7 +80,7 @@ int main(void)
     while (caso_escolhido != 6) {
         menu_inicial(
             &caso_escolhido); // Chama o menu e recebe a opção selecionada
-        casos(caso_escolhido, conta_origem, sentinela, historico);
+        casos(&caso_escolhido, conta_origem, sentinela, historico);
         auxiliares_delay(1000);
     }
     return 0;

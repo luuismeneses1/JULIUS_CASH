@@ -34,4 +34,6 @@ void lancamentos_listar(Lancamento *sentinela);
 
 void lancamentos_liberar(Lancamento *sentinela);
 
+int lancamento_salvar(Lancamento *sentinela,FILE * arq);
+
 #endif
