@@ -1,5 +1,6 @@
 #include <stdio.h>
 #include "persistencia.h"
+#include "auxiliares.h"
 #include "conta.h"
 #include "lancamentos.h"
 
@@ -33,30 +34,31 @@ int persistencia_salvar_estado(Conta_geral *conta_origem,Lancamento *sentinela){
     printf("1 - Sim\n");
     printf("0 - Nao\n");
     int escolha;
-    scanf("%d",&escolha);
+    int r = scanf("%d", &escolha);
+    auxiliares_verificar_letra(&escolha, r);
     if(escolha == 1){
-    FILE *arq = fopen(ARQ_TEMP, "wb");
-    if (arq == NULL) {
-        return 0;
+        FILE *arq = fopen(ARQ_TEMP, "wb");
+        if (arq == NULL) {
+            return 0;
+        }
+
+        int ok = gravar_tudo(arq, conta_origem, sentinela);
+
+        if (fclose(arq) != 0) {   
+            ok = 0;
+        }
+
+        if (ok == 0) {
+            remove(ARQ_TEMP); 
+            return 0;
+        }
+        if (rename(ARQ_TEMP, ARQ_FINAL) != 0) {
+                remove(ARQ_FINAL);
+                if (rename(ARQ_TEMP, ARQ_FINAL) != 0) {
+                    remove(ARQ_TEMP);
+                    return 0;
+                }
+            }
     }
-
-    int ok = gravar_tudo(arq, conta_origem, sentinela);
-
-    if (fclose(arq) != 0) {   
-        ok = 0;
-    }
-
-    if (ok == 0) {
-        remove(ARQ_TEMP); 
-        return 0;
-    }
-
-    remove(ARQ_FINAL); 
-    if (rename(ARQ_TEMP, ARQ_FINAL) != 0) {
-        return 0;
-    }
-
     return 1;
-    }
-    return 1;
-}   
+}

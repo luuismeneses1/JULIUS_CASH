@@ -224,15 +224,33 @@ static int conta_verificar_tipo(char *tipo)
     return 1;
 }
 
-static int conta_verificar_codigo(char *codigo)
-{
+
+static int conta_verificar_codigo(const char *codigo){
+    if (codigo == NULL || codigo[0] == '\0') {
+        return 1;
+    }
+
+    if (codigo[0] == '.' || codigo[strlen(codigo) - 1] == '.') {
+        return 1;
+    }
+
     for (int i = 0; codigo[i] != '\0'; i++) {
-        if (codigo[i] > 64) {
+        char c = codigo[i];
+        int eh_digito = (c >= '0' && c <= '9');
+        int eh_ponto = (c == '.');
+
+        if (!eh_digito && !eh_ponto) {
+            return 1;
+        }
+
+        if (eh_ponto && codigo[i + 1] == '.') {
             return 1;
         }
     }
+
     return 0;
 }
+
 
 static int conta_ordenar(const void *a, const void *b)
 {
