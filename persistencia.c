@@ -1,4 +1,5 @@
 #include <stdio.h>
+#include <string.h>
 #include "persistencia.h"
 #include "auxiliares.h"
 #include "conta.h"
@@ -60,5 +61,70 @@ int persistencia_salvar_estado(Conta_geral *conta_origem,Lancamento *sentinela){
                 }
             }
     }
+    return 1;
+}
+
+int persistencia_carregar_estado(Conta_geral *conta_origem, Lancamento *sentinela)
+{
+    if (conta_origem == NULL || sentinela == NULL) {
+        printf("Erro: estruturas de estado invalidas.\n");
+        return 0;
+    }
+
+    FILE *arq = fopen(ARQ_FINAL, "rb");
+    if (arq == NULL) {
+        printf("Arquivo '%s' nao encontrado. Iniciando com estado vazio.\n", ARQ_FINAL);
+        return 0;
+    }
+
+    char magic[4];
+    if (fread(magic, sizeof(char), 4, arq) != 4) {
+        printf("Erro: arquivo '%s' truncado ao ler numero magico.\n", ARQ_FINAL);
+        fclose(arq);
+        return 0;
+    }
+
+    if (memcmp(magic, num_magico, 4) != 0) {
+        printf("Erro: arquivo '%s' corrompido ou formato invalido (magic incorreto).\n",
+               ARQ_FINAL);
+        fclose(arq);
+        return 0;
+    }
+
+    int versao_lida = 0;
+    if (fread(&versao_lida, sizeof(int), 1, arq) != 1) {
+        printf("Erro: arquivo '%s' truncado ao ler versao.\n", ARQ_FINAL);
+        fclose(arq);
+        return 0;
+    }
+
+    if (versao_lida != versao) {
+        printf("Erro: versao %d incompativel com a esperada (%d).\n",
+               versao_lida, versao);
+        fclose(arq);
+        return 0;
+    }
+
+    if (!conta_carregar_contas(conta_origem, arq)) {
+        printf("Erro ao carregar contas de '%s'.\n", ARQ_FINAL);
+        fclose(arq);
+        return 0;
+    }
+
+    if (!lancamento_carregar(sentinela, arq)) {
+        printf("Erro ao carregar lancamentos de '%s'.\n", ARQ_FINAL);
+        fclose(arq);
+        return 0;
+    }
+
+    if (fgetc(arq) != EOF) {
+        printf("Erro: arquivo '%s' corrompido (bytes extras inesperados).\n",
+               ARQ_FINAL);
+        fclose(arq);
+        return 0;
+    }
+
+    fclose(arq);
+    printf("Estado carregado de '%s' com sucesso.\n", ARQ_FINAL);
     return 1;
 }

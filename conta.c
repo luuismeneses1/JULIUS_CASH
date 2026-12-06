@@ -1,7 +1,7 @@
-#include "conta.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "conta.h"
 #include "auxiliares.h"
 
 typedef struct {
@@ -516,3 +516,70 @@ int conta_salvar_contas(const Conta_geral *conta_origem,FILE *arq){
    }
    return 1;
 }
+
+static int tem_terminador_nulo(const char *str, size_t tam)
+{
+    for (size_t i = 0; i < tam; i++) {
+        if (str[i] == '\0') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int conta_carregar_contas(Conta_geral *conta_origem, FILE *arq)
+{
+    int qtd = 0;
+
+    if (conta_origem == NULL || arq == NULL) {
+        return 0;
+    }
+
+    if (fread(&qtd, sizeof(int), 1 , arq) != 1){
+        printf("Erro: arquivo truncado ao ler quantidade de contas.\n");
+        return 0;
+    }
+
+    if (qtd < 0 || qtd > 100000) {
+        printf("Erro: arquivo corrompido (quantidade de contas invalida: %d).\n", qtd);
+        return 0;
+    }
+
+    int nova_cap = conta_origem->capacidade;
+    if (qtd > nova_cap) {
+        nova_cap = qtd;
+    }
+
+    Conta *novo_vetor = NULL;
+    if (qtd > 0) {
+        novo_vetor = malloc((size_t)nova_cap * sizeof(Conta));
+        if (novo_vetor == NULL) {
+            printf("Erro de memoria ao carregar contas.\n");
+            return 0;
+        }
+
+        size_t lidos = fread(novo_vetor, sizeof(Conta), (size_t)qtd, arq);
+        if (lidos != (size_t)qtd) {
+            printf("Erro: arquivo truncado ao ler contas (%zu de %d).\n", lidos, qtd);
+            free(novo_vetor);
+            return 0;
+        }
+
+        for (int i = 0; i < qtd; i++) {
+            if (!tem_terminador_nulo(novo_vetor[i].nome, sizeof(novo_vetor[i].nome)) ||
+                !tem_terminador_nulo(novo_vetor[i].codigo, sizeof(novo_vetor[i].codigo)) ||
+                !tem_terminador_nulo(novo_vetor[i].tipo, sizeof(novo_vetor[i].tipo))) {
+                printf("Erro: conta %d corrompida (texto sem '\\0').\n", i);
+                free(novo_vetor);
+                return 0;
+            }
+        }
+    }
+
+    free(conta_origem->v_contas);
+    conta_origem->v_contas = novo_vetor;
+    conta_origem->num_de_contas = qtd;
+    conta_origem->capacidade = nova_cap;
+    return 1;
+}
+

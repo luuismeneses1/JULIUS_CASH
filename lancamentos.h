@@ -2,6 +2,7 @@
 #define LANCAMENTOS_H
 #include "conta.h"
 #include "partidas.h"
+#include <stdio.h>
 
 typedef struct Lancamento {
     struct Lancamento *prox;
@@ -14,6 +15,9 @@ typedef struct Lancamento {
     Partida *partidas;
     char descricao[100];
 } Lancamento;
+
+
+
 void lancamento_inserir_ordenado(Lancamento *sentinela, Lancamento *novo);
 
 Lancamento *lancamentos_criar_sentinela(void);
@@ -35,5 +39,7 @@ void lancamentos_listar(Lancamento *sentinela);
 void lancamentos_liberar(Lancamento *sentinela);
 
 int lancamento_salvar(Lancamento *sentinela,FILE * arq);
+
+int lancamento_carregar(Lancamento *sentinela, FILE *arq);
 
 #endif

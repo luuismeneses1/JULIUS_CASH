@@ -17,7 +17,7 @@ void menu_inicial(int *caso_escolhido)
     printf("Opcao 3 : Listar Contas \n");
     printf("Opcao 4 : Consultar Saldo \n");
     printf("Opcao 5 : Extrato \n");
-    printf("Opcao 6 : Sair do programa\n");
+    printf("Opcao 6 : Sair do programa e Salvar\n");
     printf("-------------------------------------------------------------------"
            "---------------------------\n");
 

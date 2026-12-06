@@ -387,3 +387,136 @@ int lancamento_salvar(Lancamento *sentinela,FILE *arq){
 
     return 1;
 }
+
+static int buffer_tem_zero(const char *buf, size_t tam)
+{
+    for (size_t i = 0; i < tam; i++) {
+        if (buf[i] == '\0') {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+int lancamento_carregar(Lancamento *sentinela, FILE *arq)
+{
+    int qnt_lanc = 0;
+
+    if (sentinela == NULL || arq == NULL) {
+        return 0;
+    }
+
+    if (fread(&qnt_lanc, sizeof(int), 1, arq) != 1) {
+        printf("Erro: arquivo truncado ao ler quantidade de lancamentos.\n");
+        return 0;
+    }
+
+    if (qnt_lanc < 0 || qnt_lanc > 100000) {
+        printf("Erro: arquivo corrompido (quantidade de lancamentos invalida: %d).\n",
+               qnt_lanc);
+        return 0;
+    }
+
+    Lancamento *temp_sentinela = lancamentos_criar_sentinela();
+    if (temp_sentinela == NULL) {
+        printf("Erro de memoria ao carregar lancamentos.\n");
+        return 0;
+    }
+
+    for (int i = 0; i < qnt_lanc; i++) {
+        Lancamento *no = calloc(1, sizeof(Lancamento));
+        if (no == NULL) {
+            printf("Erro de memoria no lancamento %d.\n", i + 1);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        if (fread(&no->quantidade_partidas, sizeof(int), 1, arq) != 1 ||
+            fread(&no->data_dia, sizeof(int), 1, arq) != 1 ||
+            fread(&no->data_mes, sizeof(int), 1, arq) != 1 ||
+            fread(&no->data_ano, sizeof(int), 1, arq) != 1) {
+            printf("Erro: arquivo truncado nos dados iniciais do lancamento %d.\n", i + 1);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        if (no->quantidade_partidas < 0 || no->quantidade_partidas > 10000) {
+            printf("Erro: lancamento %d corrompido (quantidade de partidas invalida: %d).\n",
+                   i + 1, no->quantidade_partidas);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        if (!auxiliares_verificar_data(no->data_dia, no->data_mes, no->data_ano)) {
+            printf("Erro: lancamento %d corrompido (data invalida %02d/%02d/%04d).\n",
+                   i + 1, no->data_dia, no->data_mes, no->data_ano);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        if (no->quantidade_partidas > 0) {
+            no->partidas = calloc((size_t)no->quantidade_partidas, sizeof(Partida));
+            if (no->partidas == NULL) {
+                printf("Erro de memoria nas partidas do lancamento %d.\n", i + 1);
+                free(no);
+                lancamentos_liberar(temp_sentinela);
+                return 0;
+            }
+
+            size_t lidas = fread(no->partidas, sizeof(Partida),
+                                 (size_t)no->quantidade_partidas, arq);
+            if (lidas != (size_t)no->quantidade_partidas) {
+                printf("Erro: arquivo truncado nas partidas do lancamento %d.\n", i + 1);
+                free(no->partidas);
+                free(no);
+                lancamentos_liberar(temp_sentinela);
+                return 0;
+            }
+        }
+
+        if (fread(no->descricao, sizeof(char), 100, arq) != 100) {
+            printf("Erro: arquivo truncado na descricao do lancamento %d.\n", i + 1);
+            free(no->partidas);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        if (!buffer_tem_zero(no->descricao, sizeof(no->descricao))) {
+            printf("Erro: lancamento %d corrompido (descricao sem '\\0').\n", i + 1);
+            free(no->partidas);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        no->data_total = no->data_dia + (no->data_mes * 100) + (no->data_ano * 10000);
+        lancamento_inserir_ordenado(temp_sentinela, no);
+    }
+
+    // Limpa lista atual 
+    Lancamento *atual = sentinela->prox;
+    while (atual != sentinela) {
+        Lancamento *prox = atual->prox;
+        free(atual->partidas);
+        free(atual);
+        atual = prox;
+    }
+    sentinela->prox = sentinela;
+    sentinela->ant = sentinela;
+
+    // Transfere nos validados 
+    Lancamento *p = temp_sentinela->prox;
+    while (p != temp_sentinela) {
+        Lancamento *prox = p->prox;
+        lancamentos_desligar(p);
+        lancamento_inserir_ordenado(sentinela, p);
+        p = prox;
+    }
+
+    free(temp_sentinela);
+    return 1;
+}
