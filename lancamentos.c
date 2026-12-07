@@ -364,22 +364,22 @@ int lancamento_salvar(Lancamento *sentinela,FILE *arq){
 
     while(p != sentinela){
 
-        if (fwrite(&p->quantidade_partidas,sizeof(int),1,arq) != 1){
+        if (fwrite(&p->quantidade_partidas,sizeof(int),1,arq) != (size_t)1){
         return 0;
         }
-        if(fwrite(&p->data_dia,sizeof(int),1,arq) != 1){
+        if(fwrite(&p->data_dia,sizeof(int),1,arq) != (size_t)1){
         return 0;
         }
-        if(fwrite(&p->data_mes,sizeof(int),1,arq) != 1){
+        if(fwrite(&p->data_mes,sizeof(int),1,arq) != (size_t)1){
         return 0;
         }
-        if(fwrite(&p->data_ano,sizeof(int),1,arq) != 1){
+        if(fwrite(&p->data_ano,sizeof(int),1,arq) != (size_t)1){
         return 0;
         }
-        if(fwrite(p->partidas,sizeof(Partida),p->quantidade_partidas,arq) != p->quantidade_partidas){
+        if(fwrite(p->partidas,sizeof(Partida),p->quantidade_partidas,arq) != (size_t)p->quantidade_partidas){
         return 0;
         }
-        if(fwrite(p->descricao,sizeof(char)*100,1,arq) != 1){
+        if(fwrite(p->descricao,sizeof(char)*100,1,arq) != (size_t)1){
         return 0;
         }
         p = p->prox;
@@ -497,7 +497,7 @@ int lancamento_carregar(Lancamento *sentinela, FILE *arq)
         lancamento_inserir_ordenado(temp_sentinela, no);
     }
 
-    // Limpa lista atual 
+  
     Lancamento *atual = sentinela->prox;
     while (atual != sentinela) {
         Lancamento *prox = atual->prox;
@@ -508,7 +508,7 @@ int lancamento_carregar(Lancamento *sentinela, FILE *arq)
     sentinela->prox = sentinela;
     sentinela->ant = sentinela;
 
-    // Transfere nos validados 
+
     Lancamento *p = temp_sentinela->prox;
     while (p != temp_sentinela) {
         Lancamento *prox = p->prox;

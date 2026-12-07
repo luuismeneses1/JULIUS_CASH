@@ -95,7 +95,9 @@ int main(void)
 
         return 1;
     }
-    persistencia_carregar_estado(conta_origem, sentinela);
+    if(persistencia_menu(void) == 1){
+        persistencia_carregar_estado(conta_origem, sentinela)
+    }
     int caso_escolhido = 0;
     while (caso_escolhido != 6) {
         menu_inicial(

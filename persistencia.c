@@ -128,3 +128,14 @@ int persistencia_carregar_estado(Conta_geral *conta_origem, Lancamento *sentinel
     printf("Estado carregado de '%s' com sucesso.\n", ARQ_FINAL);
     return 1;
 }
+
+int persistencia_menu(){
+    printf("===============================================================================================");
+    printf("Voce deseja abrir o programa salvo anteriormente?\n");
+        printf("1 - Sim\n");
+        printf("0 - Nao\n");
+    printf("===============================================================================================");
+    int escolha;
+    scanf("%d",&escolha);
+    return escolha;
+}
