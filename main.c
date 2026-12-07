@@ -10,6 +10,7 @@
 #include "menu_lancamentos.h"
 #include "saida.h"
 #include "persistencia.h"
+#include "leitor.h"
 
 void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
            Historico *historico)
@@ -57,9 +58,27 @@ void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
     }
     break;
     }
+    case 7: {
+        // precisa de pelo menos 2 contas uma do banco e outra da contrapartida
+        if (Conta_quantidade(conta_origem) < 2) {
+            printf("Cadastre pelo menos duas contas primeiro.\n");
+            auxiliares_delay(1500);
+            break;
+        }
+
+        char nome_arquivo[256];
+
+        printf("Digite o nome do arquivo CSV (ex: extrato.csv): ");
+        scanf("%255s", nome_arquivo); // 
+
+        leitura(nome_arquivo, conta_origem, sentinela);
+        break;
+    }
+       
     default:
         printf("Opcao invalida\n");
     }
+    
 }
 
 int main(void)
