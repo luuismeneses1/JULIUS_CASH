@@ -37,7 +37,25 @@ void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
     case 5:
         Extrato(sentinela);
         break;
+   
+    
     case 6: {
+        // precisa de pelo menos 2 contas uma do banco e outra da contrapartida
+        if (Conta_quantidade(conta_origem) < 2) {
+            printf("Cadastre pelo menos duas contas primeiro.\n");
+            auxiliares_delay(1500);
+            break;
+        }
+
+        char nome_arquivo[256];
+
+        printf("Digite o nome do arquivo CSV (ex: extrato.csv): ");
+        scanf("%255s", nome_arquivo); // 
+
+        leitura(nome_arquivo, conta_origem, sentinela);
+        break;
+    }
+     case 7: {
     int sair = 1;   
 
     if (persistencia_salvar_estado(conta_origem,sentinela) == 0) {
@@ -56,24 +74,7 @@ void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
      else {
     *opc = 0;   
     }
-    break;
-    }
-    case 7: {
-        // precisa de pelo menos 2 contas uma do banco e outra da contrapartida
-        if (Conta_quantidade(conta_origem) < 2) {
-            printf("Cadastre pelo menos duas contas primeiro.\n");
-            auxiliares_delay(1500);
-            break;
-        }
-
-        char nome_arquivo[256];
-
-        printf("Digite o nome do arquivo CSV (ex: extrato.csv): ");
-        scanf("%255s", nome_arquivo); // 
-
-        leitura(nome_arquivo, conta_origem, sentinela);
-        break;
-    }
+    break;}
        
     default:
         printf("Opcao invalida\n");
