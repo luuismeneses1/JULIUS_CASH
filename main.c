@@ -99,7 +99,7 @@ int main(void)
         persistencia_carregar_estado(conta_origem, sentinela);
     }
     int caso_escolhido = 0;
-    while (caso_escolhido != 6) {
+    while (caso_escolhido != 7) {
         menu_inicial(
             &caso_escolhido); // Chama o menu e recebe a opção selecionada
         casos(&caso_escolhido, conta_origem, sentinela, historico);
