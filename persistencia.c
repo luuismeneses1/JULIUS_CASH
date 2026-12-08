@@ -130,12 +130,12 @@ int persistencia_carregar_estado(Conta_geral *conta_origem, Lancamento *sentinel
 }
 
 int persistencia_menu(){
-    printf("===============================================================================================");
-    printf("Voce deseja abrir o programa salvo anteriormente?\n");
-        printf("1 - Sim\n");
-        printf("0 - Nao\n");
-    printf("===============================================================================================");
     int escolha;
-    scanf("%d",&escolha);
+    printf("===============================================================================================");
+    printf("\nVoce deseja abrir o programa salvo anteriormente?\n");
+    printf("1 - Sim\n");
+    printf("0 - Nao\n");
+    scanf("\n%d",&escolha);
+    printf("===============================================================================================\n");
     return escolha;
 }

@@ -235,3 +235,85 @@ Embora essa abordagem não siga completamente a ideia de um TAD opaco, considera
 **Impressão com recuo.** `imprimir_saldo_hierarquico` ordena o vetor por código e chama `imprimir_arvore`, que também é recursiva: imprime a conta e repete o processo para cada filha direta. A função recebe um parâmetro `nivel`, que diz a profundidade da conta na impressão. A conta pedida pelo usuário é o nível 0, as filhas dela são o nível 1, as netas são o nível 2, e assim por diante. A cada chamada recursiva o nível aumenta em um, e o recuo é de dois espaços por nível, então a 1 sai sem recuo, a 1.1 com 2 espaços e a 1.1.1 com 4. Cada linha mostra o saldo próprio da conta, e o *Total* no final vem de `conta_saldo_hierarquico`.
 
 **Limites.** O `qsort` muda a ordem do vetor para o programa todo, como a listagem de contas já fazia. E `saldo_inteiro` continua `int`: só a soma e o retorno usam `long long`.
+
+# Fase 3
+
+## Persistência
+
+Criamos um novo módulo, **`persistencia.c`** e **`persistencia.h`**, que salva e abre os arquivos do sistema. A gravação é feita com **`fwrite`** em um **arquivo binário**, que começa com o **número mágico** `Cash`, do nome do nosso projeto (Julius Cash), seguido da **versão**, que é a junção das nossas datas de aniversário.
+
+Nas **contas**, salvamos primeiro a **quantidade de contas** e depois as **contas** em si, e só então a **capacidade**, que ao abrir passa a ser a nova quantidade de contas.
+
+Nos **lançamentos**, salvamos um por um, campo a campo, percorrendo toda a lista. Cada lançamento segue esta ordem: **quantidade de partidas**, **dia**, **mês** e **ano** da data, depois as **partidas** e, por último, os **atributos**.
+
+### Abertura e Carregamento (`persistencia_carregar_estado`, Contas e Lançamentos)
+
+Na abertura do sistema (`persistencia_carregar_estado`, chamada na `main.c` e declarada em `persistencia.h`), abrimos o arquivo binário (`ARQ_FINAL`, `"julius_arq"`) em leitura e validamos com *fread* e *memcmp* o **número mágico** `"CASH"` e a **versão** `15061718` antes de ler os dados, verificando ao final com *fgetc* que não há bytes extras antes do `EOF`.
+
+Nas *contas* (`conta_carregar_contas`, declarada em `conta.h` com `#include <stdio.h>` para manter o encapsulamento do TAD opaco `Conta_geral`), lemos a **quantidade de contas** e carregamos o vetor em uma estrutura temporária antes de atualizar a memória principal, ajustando a *capacidade* para comportar a nova quantidade de contas. Validamos contra truncamento, quantidades inválidas e ausência de terminador `'\0'` nos buffers de texto (`nome`, `codigo` e `tipo`).
+
+Nos *lançamentos* (`lancamento_carregar`, declarada em `lancamentos.h`), lemos a **quantidade de lançamentos** e reconstruímos a lista em uma sentinela temporária na mesma ordem da gravação: **quantidade de partidas**, **dia**, **mês** e **ano** da data, depois as **partidas**, a **descrição** e, por último, os **atributos**. Validamos truncamento, quantidades, data via `auxiliares_verificar_data`, presença de `'\0'` dentro dos 100 bytes da descrição e bits inválidos nos atributos (`(no->atributos & ~mascara_validas) != 0u`), recalculamos `data_total` e reinserimos ordenadamente apenas após validar tudo; se houver qualquer falha ou corrupção, liberamos a memória temporária e abortamos o carregamento sem travar o programa.
+
+## Importação de extrato CSV
+
+A importação fica no módulo **`leitor.c`** e **`leitor.h`**. Ele lê um **arquivo CSV** no formato **`data;descricao;valor`** e transforma cada linha em um lançamento. A **opção 6** do menu chama a **`leitura`**, que é a única função pública. As outras são **`static`** porque só são usadas dentro do `leitor.c`.
+
+### Como funciona
+
+1. O usuário digita o **nome do arquivo** CSV.
+2. O programa pergunta a **conta do banco** (uma vez só, porque vale para o extrato inteiro) e se a **contrapartida** será a mesma para todas as linhas ou escolhida linha a linha.
+3. O arquivo é lido **uma linha por vez**. Linha correta vira lançamento. Linha com erro é avisada pelo **número** e pulada.
+4. No final aparece um **resumo** com as linhas importadas, puladas e com erro.
+
+O **sinal do valor** define o sentido: **positivo** é entrada no banco e **negativo** é saída. Cada linha gera um lançamento com **2 partidas** (Débito e Crédito), e só **contas sem filhas** podem ser usadas, como no lançamento manual.
+
+### Reaproveitamento do lançamento manual
+
+A **`leitor_criar_lancamento`** segue a mesma lógica de partidas do **`lancamentos_criar`** e reaproveita a **`lancamento_aplicar_saldos`** e a **`lancamento_inserir_ordenado`**.
+
+### Funções
+
+- **`leitura`**: função principal. Abre o arquivo, pede as contas, lê as linhas e mostra o resumo.
+- **`abrir_arquivo`**: abre o arquivo para leitura e avisa se não conseguir.
+- **`leitor_processar_linha`**: trata uma linha: separa os campos, valida, escolhe a contrapartida e cria o lançamento. Devolve à `leitura` o que aconteceu com ela.
+- **`leitor_valida_data`**: separa dia, mês e ano e chama a **`auxiliares_verificar_data`** para conferir se a data existe no calendário.
+- **`leitor_valida_valor`**: converte o valor para **centavos**, aceitando ponto ou vírgula e o sinal de menos.
+- **`leitor_pedir_conta`**: pede o código de uma conta até ser válido (usa a **`conta_encontrar`** e a **`conta_tem_filhos`**) ou até o usuário digitar `0`.
+- **`leitor_criar_lancamento`**: monta o lançamento com as 2 partidas, atualiza os saldos e insere na lista ordenada pela data.
+
+## Atributos (tags) com máscara de bits
+
+Para marcar estados nos lançamentos sem criar vários campos booleanos separados, adicionamos o campo `uint32_t atributos` na struct `Lancamento` e criamos o módulo **`atributos.h`** e **`atributos.c`**.
+
+### Representação em máscara de bits (`uint32_t`)
+
+Cada atributo ocupa um bit distinto de um inteiro sem sinal de 32 bits (`uint32_t`), definido por deslocamento de bits (`1u << n`):
+
+- `ATRIBUTO_CONCILIADO` (`1u << 0`)
+- `ATRIBUTO_ESTORNADO` (`1u << 1`)
+- `ATRIBUTO_AGENDADO` (`1u << 2`)
+- `ATRIBUTO_IMPORTADO` (`1u << 3`)
+- `ATRIBUTO_REVISAO` (`1u << 4`)
+
+**Por que máscara de bits em vez de vários `int`.** Um lançamento pode acumular vários estados ao mesmo tempo (por exemplo, ser `Importado` e estar marcado para `Revisao`). Em vez de gastar cinco campos inteiros na struct e escrever várias condições separadas, todos os estados cabem em 4 bytes e podem ser combinados com `|` em uma única operação. Além disso, o tipo `uint32_t` deixa espaço para até 32 flags futuras sem precisar alterar o layout da struct nem o formato do arquivo binário.
+
+### Operações bit a bit (`atributos.c`)
+
+As operações de manipulação e consulta foram isoladas em funções próprias, recebendo ponteiro quando modificam os bits (`NULL`-safe):
+
+- **`atributos_marcar` (`*atributos |= mascara`)**: liga um ou mais bits sem alterar os demais.
+- **`atributos_desmarcar` (`*atributos &= ~mascara`)**: desliga apenas os bits da máscara usando negação bit a bit.
+- **`atributos_alternar` (`*atributos ^= mascara`)**: inverte o estado dos bits selecionados via OU exclusivo (`XOR`).
+- **`atributos_tem_todas` (`(atributos & mascara) == mascara`)**: verifica se todos os bits exigidos estão ativos.
+- **`atributos_tem_alguma` (`(atributos & mascara) != 0u`)**: verifica se pelo menos um bit da máscara está ativo.
+
+### Persistência e validação
+
+Na gravação (`lancamento_salvar`), os 4 bytes de `atributos` são salvos ao final de cada lançamento. No carregamento (`lancamento_carregar`), além de validar truncamento na leitura do `uint32_t`, aplicamos uma máscara com todos os bits válidos (`mascara_validas`) e testamos `(no->atributos & ~mascara_validas) != 0u`. Se algum bit reservado/inválido vier ligado por corrupção de arquivo, o carregamento é abortado com segurança e a memória temporária é liberada.
+
+### Filtro na listagem e integração com a interface
+
+Para consultar lançamentos por estado, criamos `lancamento_atende_filtro(atributos, obrigatorias, proibidas)`, que exige `atributos_tem_todas(atributos, obrigatorias)` e `!atributos_tem_alguma(atributos, proibidas)`.
+
+- **Paginação filtrada (`lancamentos_listar`)**: a função passou a receber `obrigatorias` e `proibidas`. Ao passar `0u` nas duas máscaras, todos os lançamentos são exibidos; ao passar máscaras específicas (como `ATRIBUTO_IMPORTADO`), as funções auxiliares `lancamentos_proximo_valido` e `lancamentos_anterior_valido` saltam diretamente entre os nós da lista circular que atendem ao filtro, sem exibir páginas vazias.
+- **Submenus**: o submenu de lançamentos (`menu_lancamentos.c`) ganhou a opção para marcar, desmarcar ou alternar atributos de um lançamento existente, e o submenu de extrato (`extrato.c`) passou a oferecer listagem geral, listagem de lançamentos importados e filtro personalizado por atributo obrigatório e proibido.

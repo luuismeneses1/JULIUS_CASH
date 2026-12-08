@@ -3,11 +3,13 @@
 #include "conta.h"
 #include "partidas.h"
 #include <stdio.h>
+#include <stdint.h>
 
 typedef struct Lancamento {
     struct Lancamento *prox;
     struct Lancamento *ant;
     int quantidade_partidas;
+    uint32_t atributos;
     int data_dia;
     int data_mes;
     int data_ano;
@@ -34,12 +36,14 @@ void lancamentos_desligar(Lancamento *lancamento);
 Retorna NULL para falha e o lancamento para sucesso*/
 Lancamento *lancamentos_criar(Conta_geral *conta_geral, Lancamento *sentinela);
 
-void lancamentos_listar(Lancamento *sentinela);
+void lancamentos_listar(Lancamento *sentinela, uint32_t obrigatorias, uint32_t proibidas);
 
 void lancamentos_liberar(Lancamento *sentinela);
 
 int lancamento_salvar(Lancamento *sentinela,FILE * arq);
 
 int lancamento_carregar(Lancamento *sentinela, FILE *arq);
+
+int lancamentos_atende_filtro(uint32_t atributos, uint32_t obrigatorias, uint32_t proibidas);
 
 #endif

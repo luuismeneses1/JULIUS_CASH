@@ -5,6 +5,7 @@
 #include "leitor.h"
 #include <stdlib.h>
 #include "auxiliares.h"
+#include "atributos.h"
 
 
 ///                                                        VALIDAÇÕES
@@ -164,7 +165,7 @@ static int leitor_criar_lancamento(Conta_geral *geral, Lancamento *sentinela, in
     novo->data_total = dia + (mes * 100) + (ano * 10000); // mesma conta do lancamentos_criar
     strncpy(novo->descricao, descricao, sizeof(novo->descricao) - 1);
 
-    // A PARTE DO IMPORTADO DE LUIZ TENHO QUE COLOCAR AINDA 
+    atributos_marcar(&novo->atributos, ATRIBUTO_IMPORTADO);
 
     // atualiza o saldo das contas, se falhar libero tudo
     if(!lancamento_aplicar_saldos(geral, novo, 0)){

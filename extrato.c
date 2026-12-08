@@ -4,6 +4,32 @@
 #include "auxiliares.h"
 #include "conta.h"
 #include "partidas.h"
+#include "atributos.h"
+
+static uint32_t extrato_escolher_atributo(const char *titulo)
+{
+    int op = 0;
+    printf("\n%s\n", titulo);
+    printf("0 - Nenhum\n");
+    printf("1 - Conciliado\n");
+    printf("2 - Estornado\n");
+    printf("3 - Agendado\n");
+    printf("4 - Importado\n");
+    printf("5 - Revisao\n");
+    printf("Opcao: ");
+
+    int r = scanf("%d", &op);
+    auxiliares_verificar_letra(&op, r);
+
+    switch (op) {
+        case 1: return ATRIBUTO_CONCILIADO;
+        case 2: return ATRIBUTO_ESTORNADO;
+        case 3: return ATRIBUTO_AGENDADO;
+        case 4: return ATRIBUTO_IMPORTADO;
+        case 5: return ATRIBUTO_REVISAO;
+        default: return 0u;
+    }
+}
 
 void Menu_Extrato(int *caso_escolhido_extrato)
 {
@@ -11,7 +37,9 @@ void Menu_Extrato(int *caso_escolhido_extrato)
     printf("======== Escolha uma das opcoes abaixo: ======== \n");
     printf("Opcao 1 : Listar todos os lancamentos\n");
     printf("Opcao 2 : Consultar por conta\n");
-    printf("Opcao 3 : Voltar ao menu principal\n");
+    printf("Opcao 3 : Listar importados\n");
+    printf("Opcao 4 : Listar com filtro personalizado\n");
+    printf("Opcao 5 : Voltar ao menu principal\n");
     printf("==================================================================="
            "=========================\n");
 
@@ -164,7 +192,7 @@ void Casos_Extrato(int opc, Lancamento *sentinela)
 {
     switch (opc) {
     case 1:
-        lancamentos_listar(sentinela);
+        lancamentos_listar(sentinela, 0u, 0u);
         break;
 
     case 2:
@@ -172,6 +200,17 @@ void Casos_Extrato(int opc, Lancamento *sentinela)
         break;
 
     case 3:
+        lancamentos_listar(sentinela, ATRIBUTO_IMPORTADO, 0u);
+        break;
+
+    case 4: {
+        uint32_t obrig = extrato_escolher_atributo("Atributo obrigatorio:");
+        uint32_t proib = extrato_escolher_atributo("Atributo proibido:");
+        lancamentos_listar(sentinela, obrig, proib);
+        break;
+    }
+
+    case 5:
         printf("Voltando ao menu principal...\n");
         break;
 
@@ -183,8 +222,9 @@ void Casos_Extrato(int opc, Lancamento *sentinela)
 void Extrato(Lancamento *sentinela)
 {
     int caso_escolhido_extrato = 0;
-    while (caso_escolhido_extrato != 3) {
-        Menu_Extrato(&caso_escolhido_extrato); // Menu De Extrato
+    while (caso_escolhido_extrato != 5) {
+        Menu_Extrato(&caso_escolhido_extrato);
         Casos_Extrato(caso_escolhido_extrato, sentinela);
     }
 }
+

@@ -5,6 +5,65 @@
 #include "auxiliares.h"
 #include "conta.h"
 #include "partidas.h"
+#include "atributos.h"
+
+static void lancamentos_imprimir_atributos(uint32_t atributos)
+{
+    int algum = 0;
+    printf("Atributos: ");
+
+    if (atributos & ATRIBUTO_CONCILIADO) {
+        printf("%sConciliado", algum ? ", " : "");
+        algum = 1;
+    }
+    if (atributos & ATRIBUTO_ESTORNADO) {
+        printf("%sEstornado", algum ? ", " : "");
+        algum = 1;
+    }
+    if (atributos & ATRIBUTO_AGENDADO) {
+        printf("%sAgendado", algum ? ", " : "");
+        algum = 1;
+    }
+    if (atributos & ATRIBUTO_IMPORTADO) {
+        printf("%sImportado", algum ? ", " : "");
+        algum = 1;
+    }
+    if (atributos & ATRIBUTO_REVISAO) {
+        printf("%sRevisao", algum ? ", " : "");
+        algum = 1;
+    }
+
+    if (!algum) {
+        printf("Nenhum");
+    }
+    printf("\n");
+}
+
+static Lancamento *lancamentos_proximo_valido(Lancamento *atual, Lancamento *sentinela,
+                                  uint32_t obrigatorias, uint32_t proibidas)
+{
+    Lancamento *c = atual->prox;
+    while (c != sentinela) {
+        if (lancamentos_atende_filtro(c->atributos, obrigatorias, proibidas)) {
+            return c;
+        }
+        c = c->prox;
+    }
+    return NULL;
+}
+
+static Lancamento *lancamentos_anterior_valido(Lancamento *atual, Lancamento *sentinela,
+                                   uint32_t obrigatorias, uint32_t proibidas)
+{
+    Lancamento *c = atual->ant;
+    while (c != sentinela) {
+        if (lancamentos_atende_filtro(c->atributos, obrigatorias, proibidas)) {
+            return c;
+        }
+        c = c->ant;
+    }
+    return NULL;
+}
 
 int lancamento_aplicar_saldos(Conta_geral *conta_geral,
                               const Lancamento *lancamento, int reverter)
@@ -266,31 +325,44 @@ cancelar:
 
 // }
 
-void lancamentos_listar(Lancamento *sentinela)
+void lancamentos_listar(Lancamento *sentinela,
+                        uint32_t obrigatorias,
+                        uint32_t proibidas)
 {
-
-    if (sentinela->prox == sentinela) {
+    if (sentinela == NULL || sentinela->prox == sentinela) {
         printf("Nenhum lancamento registrado.\n");
         return;
     }
 
-    printf("-------------- LISTANDO LANCAMENTOS -----------\n");
     Lancamento *p = sentinela->prox;
+    while (p != sentinela &&
+           !lancamentos_atende_filtro(p->atributos, obrigatorias, proibidas)) {
+        p = p->prox;
+    }
+
+    if (p == sentinela) {
+        printf("Nenhum lancamento corresponde ao filtro selecionado.\n");
+        auxiliares_delay(1000);
+        return;
+    }
+
+    printf("-------------- LISTANDO LANCAMENTOS -----------\n");
     int num_lanc = 1;
     int escolha = 0;
+
     while (escolha != 3) {
-
         printf("------ Lancamento %d ------\n", num_lanc);
-
         printf("Data: %02d/%02d/%04d\n", p->data_dia, p->data_mes, p->data_ano);
         printf("Descricao: %s\n", p->descricao);
+        lancamentos_imprimir_atributos(p->atributos);
 
-        // o for das partidas
         for (int j = 0; j < p->quantidade_partidas; j++) {
             printf("  %s | %s | Valor: R$", p->partidas[j].codigo_conta,
                    p->partidas[j].tipo);
             conta_imprimir_dinheiro(p->partidas[j].valor_centavos);
+            printf("\n");
         }
+
         printf("\n1 - Proxima pagina\n");
         printf("2 - Pagina anterior\n");
         printf("3 - Voltar ao menu\n");
@@ -298,11 +370,12 @@ void lancamentos_listar(Lancamento *sentinela)
 
         int r = scanf("%d", &escolha);
         auxiliares_verificar_letra(&escolha, r);
-        switch (escolha) {
 
-        case 1:
-            if (p->prox != sentinela) {
-                p = p->prox;
+        switch (escolha) {
+        case 1: {
+            Lancamento *prox = lancamentos_proximo_valido(p, sentinela, obrigatorias, proibidas);
+            if (prox != NULL) {
+                p = prox;
                 num_lanc++;
                 printf("passando...\n");
                 auxiliares_delay(1000);
@@ -311,10 +384,11 @@ void lancamentos_listar(Lancamento *sentinela)
                 auxiliares_delay(1000);
             }
             break;
-
-        case 2:
-            if (p->ant != sentinela) {
-                p = p->ant;
+        }
+        case 2: {
+            Lancamento *ant = lancamentos_anterior_valido(p, sentinela, obrigatorias, proibidas);
+            if (ant != NULL) {
+                p = ant;
                 num_lanc--;
                 printf("voltando...\n");
                 auxiliares_delay(1000);
@@ -323,12 +397,11 @@ void lancamentos_listar(Lancamento *sentinela)
                 auxiliares_delay(1000);
             }
             break;
-
+        }
         case 3:
-            printf("Voltando ao menu...");
+            printf("Voltando ao menu...\n");
             auxiliares_delay(1000);
             break;
-
         default:
             printf("Opcao invalida.\n");
         }
@@ -380,6 +453,9 @@ int lancamento_salvar(Lancamento *sentinela,FILE *arq){
         return 0;
         }
         if(fwrite(p->descricao,sizeof(char)*100,1,arq) != (size_t)1){
+        return 0;
+        }
+        if(fwrite(&p->atributos,sizeof(uint32_t), 1, arq) != (size_t)1){
         return 0;
         }
         p = p->prox;
@@ -493,6 +569,25 @@ int lancamento_carregar(Lancamento *sentinela, FILE *arq)
             return 0;
         }
 
+        if (fread(&no->atributos, sizeof(uint32_t), 1, arq) != 1) {
+            printf("Erro: arquivo truncado nos atributos do lancamento %d.\n", i + 1);
+            free(no->partidas);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
+        uint32_t mascara_validas = ATRIBUTO_CONCILIADO | ATRIBUTO_ESTORNADO |
+                                  ATRIBUTO_AGENDADO   | ATRIBUTO_IMPORTADO | ATRIBUTO_REVISAO;
+        if ((no->atributos & ~mascara_validas) != 0u) {
+            printf("Erro: lancamento %d corrompido (atributos invalidos: %u).\n",
+                   i + 1, no->atributos);
+            free(no->partidas);
+            free(no);
+            lancamentos_liberar(temp_sentinela);
+            return 0;
+        }
+
         no->data_total = no->data_dia + (no->data_mes * 100) + (no->data_ano * 10000);
         lancamento_inserir_ordenado(temp_sentinela, no);
     }
@@ -520,3 +615,11 @@ int lancamento_carregar(Lancamento *sentinela, FILE *arq)
     free(temp_sentinela);
     return 1;
 }
+
+int lancamentos_atende_filtro(uint32_t atributos, uint32_t obrigatorias, uint32_t proibidas)
+{
+    int tem_obrigatorias = atributos_tem_todas(atributos, obrigatorias);
+    int tem_proibida    = atributos_tem_alguma(atributos, proibidas);
+    return tem_obrigatorias && !tem_proibida;
+}
+
