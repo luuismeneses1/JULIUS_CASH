@@ -10,7 +10,7 @@
 #define ARQ_FINAL "julius_arq"
 #define ARQ_TEMP  "julius_arq.tmp"
 
-static int gravar_tudo(FILE *arq, Conta_geral *conta_origem,Lancamento *sentinela)
+static int persistencia_gravar_tudo(FILE *arq, Conta_geral *conta_origem,Lancamento *sentinela)
 {
     int v = versao;
 
@@ -43,7 +43,7 @@ int persistencia_salvar_estado(Conta_geral *conta_origem,Lancamento *sentinela){
             return 0;
         }
 
-        int ok = gravar_tudo(arq, conta_origem, sentinela);
+        int ok = persistencia_gravar_tudo(arq, conta_origem, sentinela);
 
         if (fclose(arq) != 0) {   
             ok = 0;

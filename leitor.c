@@ -213,7 +213,7 @@ static int leitor_processar_linha(char *linha, int nlinha, Conta_geral *conta_ge
     char *resto = quebra + 1;
     char *quebra2 = strchr(resto, ';');
     if(quebra2 == NULL){
-        printf("LINHA %d : ERRO NA DESCRIÇÃO\n", nlinha);
+        printf("LINHA %d : ERRO NA DESCRICAO\n", nlinha);
         return 0;
     }
     *quebra2 = '\0';
@@ -277,7 +277,7 @@ static int leitor_processar_linha(char *linha, int nlinha, Conta_geral *conta_ge
     FILE *Arquivo= fopen(Nome,"r");
     // verificando se funcionou
     if (Arquivo== NULL){
-        printf("Não foi possivel acessar o arquivo %s\n",Nome);
+        printf("Nao foi possivel acessar o arquivo %s\n",Nome);
         return NULL;
     }
     return Arquivo;

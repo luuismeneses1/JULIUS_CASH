@@ -464,7 +464,7 @@ int lancamento_salvar(Lancamento *sentinela,FILE *arq){
     return 1;
 }
 
-static int buffer_tem_zero(const char *buf, size_t tam)
+static int lancamento_buffer_tem_zero(const char *buf, size_t tam)
 {
     for (size_t i = 0; i < tam; i++) {
         if (buf[i] == '\0') {
@@ -561,7 +561,7 @@ int lancamento_carregar(Lancamento *sentinela, FILE *arq)
             return 0;
         }
 
-        if (!buffer_tem_zero(no->descricao, sizeof(no->descricao))) {
+        if (!lancamento_buffer_tem_zero(no->descricao, sizeof(no->descricao))) {
             printf("Erro: lancamento %d corrompido (descricao sem '\\0').\n", i + 1);
             free(no->partidas);
             free(no);

@@ -421,7 +421,7 @@ static long conta_saldo_hierarquico(const Conta_geral *conta_origem,
 }
 // o codigo que e vou passar e o nivel, sempre vai começar do nivel zero nivel
 // filha vai ser nivel 1 e a neta 2
-static void imprimir_arvore(const Conta_geral *conta_origem, char *codigo, int nivel)
+static void conta_imprimir_arvore(const Conta_geral *conta_origem, char *codigo, int nivel)
 {
     // onde a conta ta no vetor
     int ind = conta_encontrar(codigo, conta_origem);
@@ -444,11 +444,11 @@ static void imprimir_arvore(const Conta_geral *conta_origem, char *codigo, int n
     for (int i = 0; i < conta_origem->num_de_contas; i++) {
         // se for filha direta, chama de novo com um nivel a mais
         if (conta_eh_filha(codigo, v[i]))
-            imprimir_arvore(conta_origem, v[i].codigo, nivel + 1);
+            conta_imprimir_arvore(conta_origem, v[i].codigo, nivel + 1);
     }
 }
 
-static void imprimir_saldo_hierarquico(Conta_geral *conta_origem,char *codigo_fornecido)
+static void conta_imprimir_saldo_hierarquico(Conta_geral *conta_origem,char *codigo_fornecido)
 {
     // pra ordenar o vetor pra imprimir na ordem
     qsort(conta_origem->v_contas, conta_origem->num_de_contas, sizeof(Conta),conta_ordenar);
@@ -463,7 +463,7 @@ static void imprimir_saldo_hierarquico(Conta_geral *conta_origem,char *codigo_fo
     printf("----------------------------------------\n");
 
     // imprime a conta e as descendentes, comecando no nivel 0
-    imprimir_arvore(conta_origem, codigo_fornecido, 0);
+    conta_imprimir_arvore(conta_origem, codigo_fornecido, 0);
 
     // o total da mae somado com as descendentes
     printf("----------------------------------------\n");
@@ -500,7 +500,7 @@ void conta_saldo(Conta_geral *conta_origem)
         indcont = conta_encontrar(cod_conta, conta_origem);
     }
     // agora ele que é responsavel por printar
-    imprimir_saldo_hierarquico(conta_origem, cod_conta);
+    conta_imprimir_saldo_hierarquico(conta_origem, cod_conta);
     printf(
         "\n------------------------------------------------------------------");
 }
@@ -517,7 +517,7 @@ int conta_salvar_contas(const Conta_geral *conta_origem,FILE *arq){
    return 1;
 }
 
-static int tem_terminador_nulo(const char *str, size_t tam)
+static int conta_tem_terminador_nulo(const char *str, size_t tam)
 {
     for (size_t i = 0; i < tam; i++) {
         if (str[i] == '\0') {
@@ -566,9 +566,9 @@ int conta_carregar_contas(Conta_geral *conta_origem, FILE *arq)
         }
 
         for (int i = 0; i < qtd; i++) {
-            if (!tem_terminador_nulo(novo_vetor[i].nome, sizeof(novo_vetor[i].nome)) ||
-                !tem_terminador_nulo(novo_vetor[i].codigo, sizeof(novo_vetor[i].codigo)) ||
-                !tem_terminador_nulo(novo_vetor[i].tipo, sizeof(novo_vetor[i].tipo))) {
+            if (!conta_tem_terminador_nulo(novo_vetor[i].nome, sizeof(novo_vetor[i].nome)) ||
+                !conta_tem_terminador_nulo(novo_vetor[i].codigo, sizeof(novo_vetor[i].codigo)) ||
+                !conta_tem_terminador_nulo(novo_vetor[i].tipo, sizeof(novo_vetor[i].tipo))) {
                 printf("Erro: conta %d corrompida (texto sem '\\0').\n", i);
                 free(novo_vetor);
                 return 0;
