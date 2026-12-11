@@ -11,6 +11,7 @@
 #include "saida.h"
 #include "persistencia.h"
 #include "leitor.h"
+#include "menu_relatorio.h"
 
 void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
            Historico *historico)
@@ -55,7 +56,11 @@ void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
         leitura(nome_arquivo, conta_origem, sentinela);
         break;
     }
-     case 7: {
+    case 7:{
+    relatorios_menu(conta_origem, sentinela);
+    break;
+    }
+    case 8: {
     int sair = 1;   
 
     if (persistencia_salvar_estado(conta_origem,sentinela) == 0) {
@@ -99,7 +104,7 @@ int main(void)
         persistencia_carregar_estado(conta_origem, sentinela);
     }
     int caso_escolhido = 0;
-    while (caso_escolhido != 7) {
+    while (caso_escolhido != 8) {
         menu_inicial(
             &caso_escolhido); // Chama o menu e recebe a opção selecionada
         casos(&caso_escolhido, conta_origem, sentinela, historico);

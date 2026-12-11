@@ -23,6 +23,10 @@ void conta_imprimir_dinheiro(long long valor_centavos);
 
 int conta_encontrar(char codigo[], const Conta_geral *conta_geral);
 
+const char *conta_codigo_indice(Conta_geral *conta_geral, int indice);
+
+const char *conta_nome_indice(Conta_geral *conta_geral, int indice);
+
 void conta_cadastrar(Conta_geral *conta_geral);
 
 void conta_listar(Conta_geral *conta_geral);

@@ -251,6 +251,19 @@ static int conta_verificar_codigo(const char *codigo){
     return 0;
 }
 
+const char *conta_codigo_indice(Conta_geral *conta_geral, int indice){
+    if(indice < 0 || indice >= Conta_quantidade(conta_geral)){
+        return NULL;
+    }
+    return conta_geral->v_contas[indice].codigo;
+}
+
+const char *conta_nome_indice(Conta_geral *conta_geral, int indice){
+    if(indice < 0 || indice >= Conta_quantidade(conta_geral)){
+        return NULL;
+    }
+    return conta_geral->v_contas[indice].nome;
+}
 
 static int conta_ordenar(const void *a, const void *b)
 {

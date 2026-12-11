@@ -1,0 +1,14 @@
+data;descricao;valor
+02/12/2026;Salario;3500,00
+03/12/2026;Aluguel;-1200.00
+04/12/2026;Supermercado;-450,75
+05/12/2026;Cafe;-10.5
+07/12/2026;Freelance;800
+08/12/2026;Conta de luz;-180,30
+10/12/2026;Reembolso;-0,50
+
+31/02/2026;Data impossivel;-50,00
+09/12/2026;;-20,00
+09/12/2026;Valor com tres casas;-5,123
+09/12/2026;Valor zero;0
+09/12/2026;Valor vazio;
