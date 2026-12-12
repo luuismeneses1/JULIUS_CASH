@@ -31,6 +31,12 @@ static uint32_t extrato_escolher_atributo(const char *titulo)
     }
 }
 
+static int extrato_lancamento_no_periodo(const Lancamento *lanc, int inicio, int fim)
+{
+    return (lanc->data_total >= inicio && lanc->data_total <= fim);
+}
+
+
 void Menu_Extrato(int *caso_escolhido_extrato)
 {
     printf("\n========== EXTRATO ==========\n");
@@ -228,3 +234,69 @@ void Extrato(Lancamento *sentinela)
     }
 }
 
+
+void extrato_consultar_periodo(Lancamento *sentinela,
+                               const char *codigo_conta,
+                               int data_inicio,
+                               int data_fim)
+{
+    if (sentinela == NULL || codigo_conta == NULL) {
+        return;
+    }
+
+    if (data_inicio > data_fim) {
+        int tmp = data_inicio;
+        data_inicio = data_fim;
+        data_fim = tmp;
+        
+        printf("Aviso: data inicial maior que a final. Intervalo foi ajustado automaticamente.\n");
+    }
+
+    long long saldo_acumulado = 0LL;
+    int encontrou = 0;
+
+    printf("\n--- EXTRATO POR PERIODO (%s) ---\n", codigo_conta);
+
+    /*Percorre a lista de lancamentos*/
+    for (Lancamento *p = sentinela->prox; p != sentinela; p = p->prox) {
+        /*Para o laço quando passa do fim do periodo*/
+        if (p->data_total > data_fim) break;
+
+        /*Percorre as partidas do lancamento atual*/
+        for (int i = 0; i < p->quantidade_partidas; i++) {
+            if (strcmp(p->partidas[i].codigo_conta, codigo_conta) != 0) {
+                continue;
+            }
+
+            long long delta = 0LL;
+            if (strcmp(p->partidas[i].tipo, "Credito") == 0) {
+                delta = p->partidas[i].valor_centavos;
+            } else if (strcmp(p->partidas[i].tipo, "Debito") == 0) {
+                delta = -p->partidas[i].valor_centavos;
+            }
+
+            /* Tudo que veio antes do periodo entra no saldo acumulado inicial */
+            saldo_acumulado += delta;
+
+            /* So imprime as linhas que estao dentro do periodo informado */
+            if (extrato_lancamento_no_periodo(p, data_inicio, data_fim)) {
+                encontrou = 1;
+                printf("%02d/%02d/%04d | %s | %s | ",
+                       p->data_dia, p->data_mes, p->data_ano,
+                       p->descricao, p->partidas[i].tipo);
+                conta_imprimir_dinheiro(p->partidas[i].valor_centavos);
+                printf(" | Saldo: ");
+                conta_imprimir_dinheiro(saldo_acumulado);
+                printf("\n");
+            }
+        }
+    }
+
+    if (!encontrou) {
+        printf("Nenhum lancamento encontrado no periodo.\n");
+    }
+
+    printf("Saldo acumulado ate o fim do periodo: ");
+    conta_imprimir_dinheiro(saldo_acumulado);
+    printf("\n");
+}
