@@ -87,8 +87,7 @@ static FILE *nome_arquivo(char * tipo){
     // pq vamos assumir que nao foi gerado  nenhum ainda
     int numero=1;
 
-    while(1){
-    if(pasta!= NULL){
+    
         while (1) {
         if (pasta != NULL) {
             snprintf(caminho_arquivo, sizeof(caminho_arquivo), "%s/%s_%d.csv", pasta,tipo, numero);
@@ -108,10 +107,9 @@ static FILE *nome_arquivo(char * tipo){
     }
     // temos um nome unico
     return fopen(caminho_arquivo, "w");
+    
     }
-
-    }
-    }
+    
 
 
 
