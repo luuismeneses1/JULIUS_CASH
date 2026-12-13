@@ -317,3 +317,38 @@ Para consultar lançamentos por estado, criamos `lancamento_atende_filtro(atribu
 
 - **Paginação filtrada (`lancamentos_listar`)**: a função passou a receber `obrigatorias` e `proibidas`. Ao passar `0u` nas duas máscaras, todos os lançamentos são exibidos; ao passar máscaras específicas (como `ATRIBUTO_IMPORTADO`), as funções auxiliares `lancamentos_proximo_valido` e `lancamentos_anterior_valido` saltam diretamente entre os nós da lista circular que atendem ao filtro, sem exibir páginas vazias.
 - **Submenus**: o submenu de lançamentos (`menu_lancamentos.c`) ganhou a opção para marcar, desmarcar ou alternar atributos de um lançamento existente, e o submenu de extrato (`extrato.c`) passou a oferecer listagem geral, listagem de lançamentos importados e filtro personalizado por atributo obrigatório e proibido.
+
+
+# Fase 4
+
+## Exportação de relatórios CSV
+
+Para exportar, aproveitamos as mesmas funções de relatório que já mostravam o balancete e o extrato na tela. A única coisa que muda é para onde o texto vai.
+
+### Para onde o texto vai
+
+Cada função de relatório recebe o parâmetro **`saida`**, do tipo `FILE *`. Quando o usuário só quer ver o relatório, o menu passa **`stdout`**, que é o terminal. Quando ele escolhe exportar, o menu abre um arquivo com *fopen* e passa o ponteiro que o *fopen* devolveu.
+
+Dentro da função, criamos a variável **`csv`**, que vale `(saida != stdout)`. Se `csv` for 0, o relatório sai no formato do terminal, alinhado com espaços. Se for 1, sai no formato CSV.
+
+Só o *fprintf* escreve no arquivo. O *printf* sempre escreve no terminal. Por isso, os títulos, os traços e o texto "Saldo acumulado" ficam dentro de `if(!csv)`, para não aparecerem na tela durante a exportação. A verificação "Os totais fecham" do balancete também aparece só no terminal, de propósito. Já os avisos, como a data inicial maior que a final e "Nenhum lançamento encontrado", aparecem nos dois casos.
+
+### Formato do CSV
+
+O separador é o **`;`**, sem espaços. Cada relatório começa com uma linha de cabeçalho: **`CODIGO;NOME;DEBITO;CREDITO`** no balancete e **`data;descricao;tipo;valor;saldo`** no extrato. Os valores usam vírgula nos centavos, igual ao terminal, e cada registro ocupa uma linha só.
+
+A última linha é o total. Ela tem `;` suficientes para o valor ficar na coluna certa: **`TOTAL;;`** no balancete e **`Saldo total;;;;`** no extrato.
+
+### Impressão do dinheiro
+
+A **`conta_imprimir_dinheiro`** escrevia sempre no terminal, e por isso não servia para o arquivo. Criamos a **`conta_imprimir_dinheiro_em`**, que também recebe o destino. A função antiga continua existindo e só chama a nova passando **`stdout`**, então o resto do programa não precisou mudar.
+
+### Pasta e nome do arquivo
+
+A **`abrir_caminho`** descobre onde salvar. Ela lê a variável *HOME* com *getenv*, que traz a pasta do usuário no Linux e no Mac. Depois usa o comando `test -d`, executado com *system*, para ver se existe a pasta `Documentos`, que é o nome no Linux em português. Se não existir, usa `Documents`, que é o nome no MacBook, onde a pasta é em inglês. Em seguida, cria dentro dela a pasta **`JULIUSCASH_RELATORIOS`** com `mkdir -p`. Se *HOME* não existir, o código assume que é Windows e usa *USERPROFILE*.
+
+A **`nome_arquivo`** escolhe o nome. Ela monta `pasta/tipo_N.csv`, começando com N igual a 1, e tenta abrir esse arquivo para leitura. Se ele abrir, é porque já existe, então soma 1 em N e tenta de novo. Quando não abre, o nome está livre, e ela abre o arquivo para escrita. Assim, uma exportação nova nunca apaga uma antiga.
+
+### Menu de exportação
+
+No menu, o usuário escolhe entre o balancete e o extrato por período. O menu chama a **`nome_arquivo`**. Se ela devolver `NULL`, mostra "NAO FOI POSSIVEL ABRIR O ARQUIVO" e não chama o relatório. Se der certo, passa o ponteiro como **`saida`** para a função do relatório. Quando ela termina, o menu chama *fclose*, que é o que realmente grava o conteúdo no arquivo, e mostra a pasta onde o relatório foi salvo.

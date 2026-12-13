@@ -235,11 +235,15 @@ void Extrato(Lancamento *sentinela)
 }
 
 
-void extrato_consultar_periodo(Lancamento *sentinela,
+void extrato_consultar_periodo(FILE *saida,Lancamento *sentinela,
                                const char *codigo_conta,
                                int data_inicio,
                                int data_fim)
 {
+
+
+// verificar qual é a saida
+    int csv= (saida!=stdout);
     if (sentinela == NULL || codigo_conta == NULL) {
         return;
     }
@@ -255,8 +259,12 @@ void extrato_consultar_periodo(Lancamento *sentinela,
     long long saldo_acumulado = 0LL;
     int encontrou = 0;
 
+    // cabeçario
+    if(csv){
+    fprintf(saida,"data;descricao;tipo;valor;saldo\n");}
+    else{
     printf("\n--- EXTRATO POR PERIODO (%s) ---\n", codigo_conta);
-
+}
     /*Percorre a lista de lancamentos*/
     for (Lancamento *p = sentinela->prox; p != sentinela; p = p->prox) {
         /*Para o laço quando passa do fim do periodo*/
@@ -281,13 +289,23 @@ void extrato_consultar_periodo(Lancamento *sentinela,
             /* So imprime as linhas que estao dentro do periodo informado */
             if (extrato_lancamento_no_periodo(p, data_inicio, data_fim)) {
                 encontrou = 1;
-                printf("%02d/%02d/%04d | %s | %s | ",
+                // se estiver ativado
+                if(csv){;
+                fprintf(saida,"%02d/%02d/%04d;%s;%s;",p->data_dia, p->data_mes, p->data_ano,p->descricao, p->partidas[i].tipo);
+                conta_imprimir_dinheiro_em(saida,p->partidas[i].valor_centavos);
+               // porque é o separador 
+                fprintf(saida,";");
+                conta_imprimir_dinheiro_em(saida,saldo_acumulado);
+                fprintf(saida,"\n");
+                }
+
+               else{fprintf(saida,"%02d/%02d/%04d | %s | %s | ",
                        p->data_dia, p->data_mes, p->data_ano,
                        p->descricao, p->partidas[i].tipo);
                 conta_imprimir_dinheiro(p->partidas[i].valor_centavos);
                 printf(" | Saldo: ");
                 conta_imprimir_dinheiro(saldo_acumulado);
-                printf("\n");
+                fprintf(saida,"\n");}
             }
         }
     }
@@ -295,8 +313,12 @@ void extrato_consultar_periodo(Lancamento *sentinela,
     if (!encontrou) {
         printf("Nenhum lancamento encontrado no periodo.\n");
     }
+if(!csv){
+    fprintf(saida,"Saldo acumulado ate o fim do periodo: ");}
 
-    printf("Saldo acumulado ate o fim do periodo: ");
-    conta_imprimir_dinheiro(saldo_acumulado);
-    printf("\n");
+    if(csv){
+        fprintf(saida,"Saldo total;;;;");
+    }
+    conta_imprimir_dinheiro_em(saida,saldo_acumulado);
+    fprintf(saida,"\n");
 }

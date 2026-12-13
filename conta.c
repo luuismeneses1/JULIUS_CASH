@@ -176,14 +176,33 @@ int conta_atualizar_saldo(Conta_geral *conta_origem, char codigo[],
     return 1;
 }
 
-void conta_imprimir_dinheiro(long long valor_centavos)
+
+void conta_imprimir_dinheiro_em(FILE *saida,long long valor_centavos)
 {
+    int csv=(saida!=stdout);
+
+    if(csv){
+         if (valor_centavos < 0) {
+        fprintf(saida,"-");
+        valor_centavos = -valor_centavos;
+    }
+    // lembrar que eeu tirei o n/
+    fprintf(saida,"%lld,%02lld", valor_centavos / 100, valor_centavos % 100);}
+
+   else{ 
     if (valor_centavos < 0) {
         printf("-");
         valor_centavos = -valor_centavos;
     }
-    printf("%lld,%02lld\n", valor_centavos / 100, valor_centavos % 100);
+    printf("%lld,%02lld\n", valor_centavos / 100, valor_centavos % 100);}
 }
+
+void conta_imprimir_dinheiro(long long valor_centavos)
+{
+    conta_imprimir_dinheiro_em(stdout, valor_centavos);
+}
+
+
 
 int conta_encontrar(char codigo[], const Conta_geral *conta_origem)
 {

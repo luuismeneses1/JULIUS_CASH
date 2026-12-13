@@ -6,6 +6,8 @@
 #include "partidas.h"
 #include "auxiliares.h"
 
+
+
 static int balancete_ler_data(const char *mensagem){
     int dia, mes, ano;
     while(1){
@@ -20,8 +22,10 @@ static int balancete_ler_data(const char *mensagem){
         while((c = getchar()) != '\n' && c != EOF);
     }
 }
-void relatorio_contas_balancete(Conta_geral *conta_geral,Lancamento *sentinela){
-
+void relatorio_contas_balancete(FILE *saida,Conta_geral *conta_geral,Lancamento *sentinela){
+    // se pra exportar ou nao
+    int csv=(saida!=stdout);
+    // se for é pra imprimir
     int data_inicio_total, data_final_total;
     data_inicio_total = balancete_ler_data("De (dd/mm/aaaa): ");
     do{
@@ -67,25 +71,46 @@ void relatorio_contas_balancete(Conta_geral *conta_geral,Lancamento *sentinela){
     }
         int quantidade = Conta_quantidade(conta_geral);
     long long total_debito = 0, total_credito = 0;
+//  aqui que começa a escrita
+    
 
-    printf("\n%-10s %-25s %15s %15s\n", "CODIGO", "NOME", "DEBITO", "CREDITO");
-    printf("------------------------------------------------------------------\n");
+    if(csv){
+        fprintf(saida, "CODIGO;NOME;DEBITO;CREDITO\n");
+    }
+    else{
+    fprintf(saida,"\n%-10s %-25s %15s %15s\n", "CODIGO", "NOME", "DEBITO", "CREDITO");
+    printf("------------------------------------------------------------------\n");}
 
     for(int i = 0; i < quantidade; i++){
         const char *codigo = conta_codigo_indice(conta_geral, i);
         const char *nome = conta_nome_indice(conta_geral, i);
 
-        printf("%-10s %-25s %12lld,%02lld %12lld,%02lld\n",
+        if(csv){
+            fprintf(saida, "%s;%s;%lld,%02lld;%lld,%02lld\n",
+                    codigo, nome,
+                    debito[i] / 100, debito[i] % 100,
+                    credito[i] / 100, credito[i] % 100);
+        }
+        else
+       { fprintf(saida,"%-10s %-25s %12lld,%02lld %12lld,%02lld\n",
                codigo, nome,
                debito[i] / 100, debito[i] % 100,
                credito[i] / 100, credito[i] % 100);
-
+}
         total_debito += debito[i];
         total_credito += credito[i];
     }
+    // se nao ia ficar aparecendo no terminal exportando
+    if(!csv){
+    printf("------------------------------------------------------------------\n");}
 
-    printf("------------------------------------------------------------------\n");
-    printf("%-36s %12lld,%02lld %12lld,%02lld\n", "TOTAL",
+    if(csv){ fprintf(saida, "TOTAL;;%lld,%02lld;%lld,%02lld\n",
+            total_debito / 100, total_debito % 100,
+            total_credito / 100, total_credito % 100);
+    }
+
+    else
+    {fprintf(saida,"%-36s %12lld,%02lld %12lld,%02lld\n", "TOTAL",
            total_debito / 100, total_debito % 100,
            total_credito / 100, total_credito % 100);
 
@@ -93,7 +118,7 @@ void relatorio_contas_balancete(Conta_geral *conta_geral,Lancamento *sentinela){
         printf("Os totais fecham.\n");
     } else {
         printf("ATENCAO: os totais NAO fecham (diferenca de %lld centavos).\n",
-               total_debito - total_credito);
+               total_debito - total_credito);}
     }
 
     free(debito);

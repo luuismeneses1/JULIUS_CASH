@@ -21,6 +21,8 @@ const char *conta_obter_nome(const Conta_geral *conta_origem, char codigo[]);
 
 void conta_imprimir_dinheiro(long long valor_centavos);
 
+void conta_imprimir_dinheiro_em(FILE *saida,long long valor_centavos);
+
 int conta_encontrar(char codigo[], const Conta_geral *conta_geral);
 
 const char *conta_codigo_indice(Conta_geral *conta_geral, int indice);
