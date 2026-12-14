@@ -82,10 +82,24 @@ void auxiliares_verificar_letra(int *valor, int resultado_scanf)
         return;
     }
 
-    while (resultado_scanf != 1) {
-        while ((c = getchar()) != '\n' && c != EOF) {
-            ;
+    while (1) {
+        if (resultado_scanf == EOF) {
+            exit(1);
         }
+
+        if (resultado_scanf == 1) {
+            c = getchar();
+            if (c == '\n' || c == EOF) {
+                return;
+            }
+        } else {
+            c = 0;
+        }
+
+        while (c != '\n' && c != EOF) {
+            c = getchar();
+        }
+
         printf("Entrada invalida. Digite um numero:\n");
         resultado_scanf = scanf("%d", valor);
     }

@@ -321,6 +321,67 @@ Para consultar lançamentos por estado, criamos `lancamento_atende_filtro(atribu
 
 # Fase 4
 
+## Relatório: Balancete de verificação
+
+O balancete mostra, para cada conta, quanto foi lançado como débito e quanto como crédito dentro de um período escolhido pelo usuário. No final ele soma tudo, e os totais de débito e de crédito precisam ser iguais.
+
+# Como foi feito
+
+Cada lançamento tem duas partidas, uma de débito e uma de crédito, e é nelas que está guardado o que o relatório precisa. Por isso não foi preciso criar nenhum campo novo nas contas.
+
+O saldo guardado em cada conta não servia para o balancete, porque ele mistura débitos e créditos e vale desde o começo, não só para o período pedido. Então o relatório cria dois vetores, um de débitos e um de créditos, com o mesmo tamanho do vetor de contas. A posição de cada vetor corresponde à conta que está na mesma posição no vetor de contas. Por exemplo, um débito na conta de posição 20 é somado na posição 20 do vetor de débitos. Os valores ficam em centavos, para evitar erros de arredondamento.
+
+# Passo a passo
+
+1. O usuário informa a data inicial e a final. As duas são validadas, e a final não pode vir antes da inicial.
+2. O programa percorre a lista de lançamentos uma vez só, considerando apenas os que estão dentro do período.
+3. Para cada partida, ele descobre a conta pelo código e soma o valor no vetor de débitos ou no de créditos, de acordo com o tipo.
+4. No final, imprime uma linha para cada conta, com o código, o nome e os totais de débito e crédito. Todas as contas aparecem, mesmo as sem movimento.
+5. Por último, soma as duas colunas e confere se os totais fecham. Se não fecharem, mostra a diferença.
+
+# Por que os totais devem fechar
+
+Todo lançamento tem um débito e um crédito do mesmo valor. Então, somando tudo, o total de débitos é sempre igual ao de créditos. Se não for, existe algum erro nos lançamentos, e é isso que o balancete serve para mostrar.
+
+## Extrato de conta por período com saldo acumulado
+
+A lógica de consulta por intervalo de datas e cálculo do saldo acumulado foi implementada no módulo **`extrato.c`** e declarada em **`extrato.h`** por meio da função **`extrato_consultar_periodo()`**, mantendo a separação entre o núcleo de cálculo contábil e a leitura de entrada no menu.
+
+### Como funciona
+
+1. **Normalização do intervalo de datas.** As datas de início e fim são comparadas usando o mesmo inteiro `data_total` (`dia + mes * 100 + ano * 10000`) adotado na ordenação dos lançamentos. Caso a data inicial seja maior que a final, a função emite um aviso e inverte os limites automaticamente antes de iniciar a busca.
+2. **Cálculo do saldo anterior ao período.** A função percorre a lista circular de lançamentos a partir de `sentinela->prox` com uma variável acumuladora local (`long long saldo_acumulado = 0`). Todos os lançamentos anteriores a `data_inicio` que possuam partidas na conta consultada atualizam esse saldo sem serem exibidos, garantindo que a primeira linha impressa no intervalo já reflita o saldo histórico acumulado até aquela data.
+3. **Atualização e exibição linha a linha.** Para cada lançamento dentro de `[data_inicio, data_fim]` (verificado pela função auxiliar `static lancamento_no_periodo`), cada partida pertencente à conta soma (`Credito`) ou subtrai (`Debito`) seu valor em centavos no `saldo_acumulado` e exibe a data, a descrição, o tipo, o valor da operação e o saldo acumulado naquele ponto.
+4. **Encerramento antecipado (`break`).** Como a lista de lançamentos já é mantida ordenada cronologicamente por `data_total`, o laço encerra imediatamente com `break` assim que encontra um lançamento com `data_total > data_fim`, evitando percorrer registros posteriores ao período consultado.
+
+### Decisões técnicas
+
+- **Cálculo em memória sem alterar saldos reais.** Todo o acumulado é calculado em uma variável local em centavos (`long long`) e impresso com `conta_imprimir_dinheiro()`, preservando intactos os saldos armazenados nas contas e evitando erros de arredondamento de ponto flutuante.
+- **Processamento em passada única.** Em vez de alocar um vetor temporário com `realloc` apenas para armazenar as linhas filtradas antes de imprimir, o cálculo do saldo anterior e a exibição das linhas do intervalo ocorrem em uma única travessia da lista encadeada, reduzindo o uso de memória e simplificando a integração com o menu de extrato.
+- **Limitações.** A consulta considera apenas partidas cujo código seja exatamente igual ao código informado (não soma subcontas filhas automaticamente), e o sentido do saldo acumulado segue a convenção direta de entrada (`Credito` positivo) e saída (`Debito` negativo).
+
+## Menu de relatórios (`menu_relatorio`)
+
+Criei o módulo **`menu_relatorio.h`** e **`menu_relatorio.c`** para separar a parte de interação com o usuário da lógica dos relatórios em si, seguindo a mesma ideia que já usamos no `menu.c`, no `menu_lancamentos.c` e no `extrato.c`.
+
+### Como organizei os arquivos
+
+- **`menu_relatorio.h`:** deixei só o protótipo da `relatorios_menu(Conta_geral *conta_geral, Lancamento *sentinela)` com *include guard*, para o menu principal conseguir chamar sem precisar conhecer o que tem dentro do `.c`.
+- **`menu_relatorio.c`:** coloquei o laço principal do submenu e deixei as funções de apoio (`limpar_buffer`, `ler_data_inteira` e `menu_extrato_por_periodo`) como `static`, porque só fazem sentido ali dentro.
+
+### Laço do menu e validação das entradas
+
+- **Saída do menu (`while (opcao != 0)`):** mantive o padrão dos outros menus do projeto. O `while` só para quando o usuário escolhe `0`, e uso `auxiliares_verificar_letra(&opcao, resultado)` para não quebrar ou entrar em loop se alguém digitar uma letra sem querer.
+- **Filtro do extrato por período (`menu_extrato_por_periodo`):**
+  1. Peço o código da conta (se digitar `0`, cancela e volta na hora) e confiro com `conta_encontrar` se ela existe mesmo antes de seguir.
+  2. Leio a data de início e a data de fim no formato `dd/mm/aaaa`, limpo qualquer lixo que tenha sobrado no buffer do teclado (`stdin`) e valido o calendário e ano bissexto reaproveitando a `auxiliares_verificar_data`.
+  3. Transformo cada data em um número inteiro no formato `AAAAMMDD` (`dia + mes * 100 + ano * 10000`), que já bate direto com o `data_total` dos lançamentos, e passo tudo pronto para a `extrato_consultar_periodo`.
+
+### Por que fiz a validação no menu
+
+Deixar a leitura da conta e das datas no `menu_relatorio.c` evita que a função de extrato precise ficar pedindo dado no meio do cálculo. Ela já recebe tudo conferido e validado, o que deixa o código mais limpo e facilita na hora de ligar com a exportação em CSV depois.
+
+
 ## Exportação de relatórios CSV
 
 Para exportar, aproveitamos as mesmas funções de relatório que já mostravam o balancete e o extrato na tela. A única coisa que muda é para onde o texto vai.

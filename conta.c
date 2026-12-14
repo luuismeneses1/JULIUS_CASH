@@ -519,8 +519,8 @@ void conta_saldo(Conta_geral *conta_origem)
 
     // enquanto a conta digitada nao existir
     while (indcont == nao_existe) {
-        printf("Conta não existente\n");
-        printf("Digite o número da conta ou digite 0 para voltar para ao menu "
+        printf("Conta nao existente\n");
+        printf("Digite o numero da conta ou digite 0 para voltar para ao menu "
                "principal\n");
         scanf("%19s", cod_conta);
 

@@ -72,7 +72,7 @@ void casos(int *opc, Conta_geral *conta_origem, Lancamento *sentinela,
     }
 
     if (sair == 1) {
-        printf("saindo do programa...\n");
+        printf("Saindo do programa...\n");
         saida_liberacao(conta_origem, sentinela, historico);
        
     }
@@ -96,7 +96,7 @@ int main(void)
     if (conta_origem == NULL || sentinela == NULL || historico == NULL) {
         saida_liberacao(conta_origem, sentinela, historico);
 
-        printf("Erro de memória\n");
+        printf("Erro de memoria\n");
 
         return 1;
     }
