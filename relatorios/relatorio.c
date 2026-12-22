@@ -60,7 +60,7 @@ void relatorio_contas_balancete(FILE *saida,Conta_geral *conta_geral,Lancamento 
             if(indice_conta == -1){
                 continue;
             }
-            if(strcmp(p->partidas[i].tipo,"Credito") != 0){
+            if(strcmp(p->partidas[i].tipo,"Credito") == 0){
                 credito[indice_conta] += p->partidas[i].valor_centavos;
             }
             else{

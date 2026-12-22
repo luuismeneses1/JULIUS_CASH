@@ -1,3 +1,8 @@
 *.exe
 *.o
+*.d
 JULIUS_CASH
+JULIUS_CASH.exe
+julius
+build/
+julius_arq.tmp
